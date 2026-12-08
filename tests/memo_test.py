@@ -1,5 +1,6 @@
 import gc
 import importlib
+import time
 import tracemalloc
 from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, datetime, timedelta
@@ -57,6 +58,7 @@ def opened(
     lib = Library(tmp_path, fake, limit)
     module = importlib.import_module("scholarfs.nodes.held")
     monkeypatch.setattr(module, "contents", lib.counting(module.contents))
+    monkeypatch.setattr(module, "time_ns", lambda: time.time_ns() + 10 * module.SETTLE)
     yield lib
     lib.close()
 
@@ -138,3 +140,17 @@ def test_the_size_estimate_is_not_below_the_measured_memory(lib: Library) -> Non
     freed = -sum(s.size_diff for s in empty.compare_to(full, "filename"))
     assert freed > 0
     assert freed <= estimate <= 1.6 * freed
+
+
+def test_a_change_with_equal_marks_shows_while_the_marks_are_recent(
+    lib: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = importlib.import_module("scholarfs.nodes.held")
+    now = time.time_ns()
+    monkeypatch.setattr(module, "time_ns", lambda: now)
+    monkeypatch.setattr(module, "marks", lambda paths: ((1, now, now, 1),) * len(paths))
+    assert "extra.md" not in ls(lib, KEYS[0])
+    home = lib.mount.layout.papers / KEYS[0]
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "extra.md").write_text("x")
+    assert "extra.md" in ls(lib, KEYS[0])
