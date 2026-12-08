@@ -6,6 +6,8 @@ from loguru import logger
 
 from scholarfs._vendor.mfusepy import FuseCapability, FuseConfigPointer, fuse_conn_info
 from scholarfs.fs.documents import Documents
+from scholarfs.jobs.execute import execute
+from scholarfs.jobs.needed import needed
 from scholarfs.recs.refresh import refresh
 from scholarfs.state.sign import sign
 from scholarfs.store.sweep import sweep
@@ -21,7 +23,8 @@ class Session(Documents):  # pylint: disable=too-many-ancestors
 
         The daemon has detached when this runs, so it signs the lock again
         with its own process ID. Each collection gets a recommendation
-        refresh, which sends no request while its result is current.
+        refresh, which sends no request while its result is current, and
+        each positive paper gets the jobs of its missing files.
 
         Args:
             conn_info: The kernel connection; ``None`` when there is none.
@@ -35,8 +38,12 @@ class Session(Documents):  # pylint: disable=too-many-ancestors
         sign(self.mount.store.fd)
         sweep(self.mount.layout)
         for name in self.mount.store.state.collections:
-            self.mount.planner.wake(name)
-        self.mount.planner.start(partial(refresh, self.mount))
+            self.mount.background.refresh.wake(name)
+        self.mount.background.refresh.start(partial(refresh, self.mount))
+        state = self.mount.store.state
+        keys = [key for found in state.collections.values() for key in found.papers]
+        self.mount.background.jobs.add(needed(self.mount.layout, state, keys))
+        self.mount.background.jobs.start(partial(execute, self.mount))
 
     def destroy(self, path: str) -> None:
         """Stop the background work, discard the scratch files and release the library.
@@ -47,7 +54,8 @@ class Session(Documents):  # pylint: disable=too-many-ancestors
             path: Unused; always ``/``.
         """
         del path
-        self.mount.planner.stop()
+        self.mount.background.refresh.stop()
+        self.mount.background.jobs.stop()
         sweep(self.mount.layout)
         self.mount.pdfs.close()
         self.mount.store.close()

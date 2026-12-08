@@ -13,7 +13,7 @@ from conftest import Fake
 from fs_test import POINT, A, B, C, label, names, slurp
 from scholarfs.fs.session import Session
 from scholarfs.nodes.assemble import assemble
-from scholarfs.recs.planner import Planner
+from scholarfs.jobs.planner import Planner
 from scholarfs.recs.publish import publish
 from scholarfs.recs.refresh import refresh
 from scholarfs.recs.result import Result
@@ -78,7 +78,7 @@ def ops(tmp_path: Path, fake: Fake, advisor: Advisor) -> Iterator[Session]:
     label(found, B, "negative")
     label(found, C, "hidden")
     yield found
-    mount.planner.stop()
+    mount.background.refresh.stop()
     mount.pdfs.close()
     store.close()
 
@@ -195,7 +195,7 @@ def test_a_listing_returns_the_published_result_and_plans_a_due_refresh(
         ops.mount.layout, "retrieval", Result(sample - lag, generated_at, status, (D,))
     )
     assert names(ops, VIEW) == [f"{D} - Untitled"]
-    assert ("retrieval" in ops.mount.planner.due) is woken
+    assert ("retrieval" in ops.mount.background.refresh.due) is woken
     assert side(ops)["status"] == ("stale" if woken else "fresh")
     assert advisor.bodies == []
 
@@ -204,14 +204,14 @@ def test_a_listing_before_the_first_result_is_empty_and_plans_a_refresh(
     ops: Session, advisor: Advisor
 ) -> None:
     assert names(ops, VIEW) == []
-    assert "retrieval" in ops.mount.planner.due
+    assert "retrieval" in ops.mount.background.refresh.due
     assert side(ops)["status"] == "pending"
     assert advisor.bodies == []
 
 
 def test_a_gesture_plans_a_refresh_of_its_collection(ops: Session) -> None:
     ops.mkdir("/collections/fresh", 0o755)
-    assert set(ops.mount.planner.due) == {"fresh"}
+    assert set(ops.mount.background.refresh.due) == {"fresh"}
 
 
 def test_a_burst_of_changes_costs_one_refresh() -> None:
@@ -269,6 +269,6 @@ def test_a_session_refreshes_every_collection_at_start_and_stops_at_the_end(
         assert time.monotonic() < deadline
         time.sleep(0.01)
     ops.destroy("/")
-    assert mount.planner.thread is not None
-    assert not mount.planner.thread.is_alive()
+    assert mount.background.refresh.thread is not None
+    assert not mount.background.refresh.thread.is_alive()
     assert len(advisor.bodies) == 1

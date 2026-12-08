@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from scholarfs.actions.changed import changed
 from scholarfs.actions.mkdir import mkdir
+from scholarfs.jobs.needed import needed
 from scholarfs.actions.rename import rename
 from scholarfs.actions.rmdir import rmdir
 from scholarfs.actions.symlink import symlink
@@ -158,7 +159,8 @@ class Writer(Reader):
         """Make the kernel drop its cache of every path that ``events`` change.
 
         Each changed collection also gets a recommendation refresh after the
-        debounce time.
+        debounce time, and each paper that is positive now gets the jobs of
+        its missing files.
 
         Args:
             events: The committed events.
@@ -169,4 +171,8 @@ class Writer(Reader):
             if path not in held:
                 self.invalidate(path)
         for name in changed(events):
-            self.mount.planner.touch(name)
+            self.mount.background.refresh.touch(name)
+        keys = [e.change.paper for e in events if e.change.paper]
+        self.mount.background.jobs.add(
+            needed(self.mount.layout, self.mount.store.state, keys)
+        )

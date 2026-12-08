@@ -31,6 +31,11 @@ class Layout:
         return self.data / ".staging"
 
     @property
+    def jobs(self) -> Path:
+        """The background jobs that are queued or failed."""
+        return self.data / "jobs.json"
+
+    @property
     def recommendations(self) -> Path:
         """The last recommendation result of each collection."""
         return self.data / "cache" / "recommendations"

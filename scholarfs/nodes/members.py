@@ -24,7 +24,7 @@ def members(mount: Mount, shown: View) -> dict[str, Folder]:
         if result is None or result.due(
             found.sample_revision, mount.store.clock(), ttl
         ):
-            mount.planner.wake(shown.collection)
+            mount.background.refresh.wake(shown.collection)
     else:
         ids = found.ids(shown.target())
     return {entry(key, title(mount, key)): paper(mount, key, entry=True) for key in ids}

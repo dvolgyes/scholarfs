@@ -8,7 +8,9 @@ from scholarfs.net.api import Api
 from scholarfs.nodes.mount import Mount
 from scholarfs.pdf.fetcher import Fetcher
 from scholarfs.pdf.guarded import Guarded
-from scholarfs.recs.planner import Planner
+from scholarfs.jobs.background import Background
+from scholarfs.jobs.planner import Planner
+from scholarfs.jobs.queue import Queue
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.fetch import fetch
 from scholarfs.search.searches import Searches
@@ -55,5 +57,8 @@ def assemble(
         Journal(),
         Fetcher(settings.net, Guarded(), locks),
         locks,
-        Planner(settings.recs.recommendation_debounce, active=background),
+        Background(
+            Planner(settings.recs.recommendation_debounce, active=background),
+            Queue(layout.jobs, Planner(0.0, active=background), store.clock),
+        ),
     )
