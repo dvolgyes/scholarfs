@@ -7,6 +7,7 @@ from pathlib import Path
 from scholarfs._vendor.mfusepy import FuseOSError
 from scholarfs.actions.backing import backing
 from scholarfs.actions.place import place
+from scholarfs.disk.isdir import isdir
 from scholarfs.errors import FsError
 from scholarfs.fs.draft import Draft
 from scholarfs.fs.guard import Guard
@@ -51,7 +52,7 @@ class Files(Writer):
             return handle
         with Guard(self.mount.journal, path), ondisk(path):
             file = self.stored(path)
-            if file is None or file.is_dir():
+            if file is None or isdir(file):
                 raise FsError(EROFS, f"{path}: only reader files can be written")
             held = os.open(file, flags | os.O_CLOEXEC | os.O_NOFOLLOW)
             return self.handles.add((held, False))
@@ -135,7 +136,7 @@ class Files(Writer):
                     os.ftruncate(held, length)
                     return 0
             file = None if path is None else self.stored(path)
-            if file is None or file.is_dir():
+            if file is None or isdir(file):
                 raise FsError(EROFS, f"{path}: only reader files can be written")
             os.truncate(file, length)
             return 0

@@ -7,6 +7,7 @@ from typing import Any
 from loguru import logger
 
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.names.entry import S2_ID
 from scholarfs.store.layout import Layout
@@ -33,7 +34,7 @@ def keep(layout: Layout, records: Iterable[Mapping[str, Any]]) -> list[str]:
             logger.warning("skipped a paper record without a valid paperId")
             continue
         path = layout.stub(key)
-        old = json.loads(path.read_bytes()) if path.exists() else {}
+        old = json.loads(path.read_bytes()) if exists(path) else {}
         new = old | dict(record)
         if new != old:
             replace(path, dump(new))

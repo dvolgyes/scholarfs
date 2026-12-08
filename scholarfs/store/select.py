@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from errno import EINVAL
 from pathlib import Path
 
+from scholarfs.disk.isfile import isfile
 from scholarfs.errors import FsError
 from scholarfs.pdf.measure import measure
 from scholarfs.stamp import stamp
@@ -37,7 +38,7 @@ def select(layout: Layout, final: Path, file: Path, *, source: str) -> bool:
         FsError: ``EINVAL`` for bytes of the wrong kind.
     """
     body = measure(file)
-    held = measure(final).digest if final.is_file() else None
+    held = measure(final).digest if isfile(final) else None
     if body.digest == held or (held is None and not body.size):
         return False
     if reason := fault(final, file, body):
@@ -46,7 +47,7 @@ def select(layout: Layout, final: Path, file: Path, *, source: str) -> bool:
         retire(final, held)
     install(file, final, layout.staging)
     again = version(final, body.digest)
-    if again.is_file() and measure(again).digest == body.digest:
+    if isfile(again) and measure(again).digest == body.digest:
         again.unlink()
     media = "application/pdf" if final.suffix == ".pdf" else "text/markdown"
     asset = Asset("user", source, stamp(datetime.now(UTC)), media)

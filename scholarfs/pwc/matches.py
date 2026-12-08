@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 
 type Row = dict[str, Any]
@@ -33,7 +34,7 @@ class Matches:
 
     def rows(self) -> list[Row]:
         """Return every row."""
-        if not self.path.exists():
+        if not exists(self.path):
             return []
         found: list[Row] = json.loads(self.path.read_bytes()).get("matches", [])
         return found

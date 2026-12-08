@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.sync import sync
 from scholarfs.store.version import version
 
@@ -15,6 +16,6 @@ def retire(final: Path, digest: str) -> None:
     """
     kept = version(final, digest)
     kept.parent.mkdir(exist_ok=True)
-    if not kept.exists():
+    if not exists(kept):
         os.link(final, kept)
         sync(kept.parent)

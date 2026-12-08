@@ -1,5 +1,6 @@
 """The stored ``<id>-references.bib`` of a paper."""
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.graph.cited import cited
 from scholarfs.store.asset import Asset
@@ -23,7 +24,7 @@ def cite(layout: Layout, key: str, at: str) -> None:
     """
     data = cited(layout, key)
     path = layout.file(key, "-references.bib")
-    if data is None or (path.exists() and path.read_bytes() == data):
+    if data is None or (exists(path) and path.read_bytes() == data):
         return
     replace(path, data)
     asset = Asset("semantic-scholar", f"{SOURCE}{key}/references", at, MEDIA)

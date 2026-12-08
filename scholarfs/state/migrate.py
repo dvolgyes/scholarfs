@@ -6,6 +6,7 @@ from typing import Any
 
 from scholarfs.disk.append import append
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.state.encode import SCHEMA
 from scholarfs.state.stale import stale
@@ -31,7 +32,7 @@ def migrate(root: Path, raw: dict[str, Any]) -> dict[str, Any]:
         for n, row in enumerate(raw.pop("history", None) or [], 1)
     ]
     log = root / "history.jsonl"
-    if rows and not log.exists():
+    if rows and not exists(log):
         append(log, [json.dumps(r, ensure_ascii=False).encode() + b"\n" for r in rows])
     stale(root, raw)
     raw["schema_version"] = SCHEMA

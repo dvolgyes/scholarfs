@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.nodes.mount import Mount
 from scholarfs.store.note import note
 
@@ -20,5 +21,5 @@ def missed(mount: Mount, key: str, path: Path, record: Mapping[str, object]) -> 
     """
     name = path.relative_to(mount.layout.papers / key).as_posix()
     with mount.locks[key]:
-        if not path.exists():
+        if not exists(path):
             note(mount.layout, key, name, record)

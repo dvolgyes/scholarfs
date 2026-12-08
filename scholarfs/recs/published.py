@@ -4,6 +4,7 @@ import json
 
 from loguru import logger
 
+from scholarfs.disk.isfile import isfile
 from scholarfs.recs.result import Result
 from scholarfs.store.layout import Layout
 
@@ -21,7 +22,7 @@ def published(layout: Layout, name: str) -> Result | None:
         The result, or ``None``.
     """
     path = layout.recommendations / f"{name}.json"
-    if not path.is_file():
+    if not isfile(path):
         return None
     try:
         return Result.parse(json.loads(path.read_bytes()))

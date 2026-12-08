@@ -8,6 +8,8 @@ from typing import Any
 
 from loguru import logger
 
+from scholarfs.disk.exists import exists
+
 
 @dataclass(frozen=True)
 class Sheet:
@@ -34,7 +36,7 @@ class Sheet:
 
         A page is fetched again, so a damaged file is dropped with a warning.
         """
-        if not path.exists():
+        if not exists(path):
             return None
         try:
             return cls(**json.loads(path.read_bytes()))

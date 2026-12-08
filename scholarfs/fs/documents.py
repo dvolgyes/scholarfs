@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable
 
 from scholarfs.actions.selected import selected
+from scholarfs.disk.isfile import isfile
 from scholarfs.fs.guard import Guard
 from scholarfs.fs.pdfs import Pdfs
 from scholarfs.fs.stage import stage
@@ -171,7 +172,7 @@ class Documents(Pdfs):
             final = selected(self.mount, new)
             file = None if final is None else self.stored(old)
             staging = self.mount.layout.staging
-            if final and file and file.is_relative_to(staging) and file.is_file():
+            if final and file and file.is_relative_to(staging) and isfile(file):
                 self.choose(Swap(new, final, file))
                 file.unlink()
                 return 0

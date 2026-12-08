@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.store.layout import Layout
 from scholarfs.store.manifest import manifest
 
@@ -19,7 +20,7 @@ def owed(layout: Layout, key: str, path: Path) -> bool:
     Returns:
         Whether a job should fetch it.
     """
-    if path.exists():
+    if exists(path):
         return False
     name = path.relative_to(layout.papers / key).as_posix()
     last = manifest(layout, key)["assets"].get(name) or {}

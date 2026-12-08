@@ -3,12 +3,13 @@
 import json
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.pwc.snapshot import Snapshot
 
 
 def saved(path: Path) -> Snapshot | None:
     """Return the snapshot in ``path``; ``None`` when it is absent or damaged."""
-    if not path.exists():
+    if not exists(path):
         return None
     try:
         found = json.loads(path.read_bytes())

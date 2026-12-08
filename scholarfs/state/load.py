@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.state.decode import decode
 from scholarfs.state.encode import SCHEMA
 from scholarfs.state.failure import LibraryError
@@ -25,7 +26,7 @@ def load(root: Path) -> Library:
         LibraryError: When the schema version is unknown.
     """
     path = root / "library.json"
-    raw = json.loads(path.read_bytes()) if path.exists() else {"schema_version": SCHEMA}
+    raw = json.loads(path.read_bytes()) if exists(path) else {"schema_version": SCHEMA}
     version = raw.get("schema_version", 1)
     if version == 1:
         raw = migrate(root, raw)

@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
+from scholarfs.disk.exists import exists
 from scholarfs.pdf.source import source
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
@@ -26,7 +27,7 @@ def sourceless(layout: Layout, record: Mapping[str, Any], at: str) -> None:
     """
     key = Layout.check(record["paperId"])
     name = f"{key}.pdf"
-    if source(record) or layout.file(key, ".pdf").exists():
+    if source(record) or exists(layout.file(key, ".pdf")):
         return
     if name not in manifest(layout, key)["assets"]:
         asset = Asset("semantic-scholar", SOURCE + key, at, "application/pdf")

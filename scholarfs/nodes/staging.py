@@ -2,6 +2,9 @@
 
 from pathlib import Path
 
+from scholarfs.disk.isdir import isdir
+from scholarfs.disk.isfile import isfile
+from scholarfs.disk.islink import islink
 from scholarfs.nodes.disk import Disk
 from scholarfs.nodes.folder import Child
 
@@ -18,10 +21,10 @@ def staging(stage: Path | None, home: str) -> dict[str, Child]:
     Returns:
         The files by name.
     """
-    if stage is None or not stage.is_dir():
+    if stage is None or not isdir(stage):
         return {}
     return {
         item.name: Disk(item, f"{home}/{item.name}", writable=True)
         for item in sorted(stage.iterdir())
-        if item.is_file() and not item.is_symlink()
+        if isfile(item) and not islink(item)
     }

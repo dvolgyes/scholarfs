@@ -3,6 +3,7 @@
 from scholarfs.adopt.adopted import adopted
 from scholarfs.adopt.media import DOCUMENTS, SNAPSHOTS
 from scholarfs.disk.dump import dump
+from scholarfs.disk.isfile import isfile
 from scholarfs.disk.replace import replace
 from scholarfs.store.known import known
 from scholarfs.store.layout import Layout
@@ -30,7 +31,7 @@ def paper(layout: Layout, key: str, at: str) -> list[str]:
     changes: dict[str, dict[str, object] | None] = {}
     for suffix in DOCUMENTS | SNAPSHOTS:
         file = layout.file(key, suffix)
-        if file.is_file():
+        if isfile(file):
             changes |= adopted(layout, file, assets.get(file.name) or {}, at)
     for name, record in changes.items():
         if record is None:

@@ -13,14 +13,15 @@ from pathlib import Path
 
 from loguru import logger
 
-from scholarfs.disk.extend import extend
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
+from scholarfs.disk.extend import extend
 from scholarfs.disk.replace import replace
+from scholarfs.stamp import stamp
 from scholarfs.state.change import Action, Change
 from scholarfs.state.encode import encode
 from scholarfs.state.event import Event
 from scholarfs.state.library import Library
-from scholarfs.stamp import stamp
 from scholarfs.state.lock import lock
 from scholarfs.state.recover import recover
 from scholarfs.state.scan import scan
@@ -70,7 +71,7 @@ class Store:
             undo.callback(self.close)
             self.state = recover(root)
             undo.pop_all()
-        self.size = self.log.stat().st_size if self.log.exists() else 0
+        self.size = self.log.stat().st_size if exists(self.log) else 0
         self.behind = False
 
     @property

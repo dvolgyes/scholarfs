@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 
+from scholarfs.disk.exists import exists
 from scholarfs.errors import FsError
 from scholarfs.graph.cite import cite
 from scholarfs.graph.fetch import fetch
@@ -47,7 +48,7 @@ def page(mount: Mount, spot: Spot, *, urgent: bool = True) -> Sheet:
             )
             return saved
     bib = mount.layout.file(spot.key, "-references.bib")
-    if spot.view == REFERENCES and bib.exists():
+    if spot.view == REFERENCES and exists(bib):
         with mount.locks[spot.key]:
             cite(mount.layout, spot.key, sheet.fetched_at)
     return sheet

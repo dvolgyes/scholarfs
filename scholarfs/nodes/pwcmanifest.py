@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any
 
+from scholarfs.disk.exists import exists
 from scholarfs.nodes.equipped import equipped
 from scholarfs.nodes.mount import Mount
 from scholarfs.pwc.saved import saved
@@ -28,7 +29,7 @@ def pwcmanifest(mount: Mount, key: str) -> dict[str, Any]:
     found: dict[str, Any] = {}
     for name, source in SOURCES.items():
         path = base / name
-        if not path.exists():
+        if not exists(path):
             continue
         snapshot = saved(path)
         when = datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat()

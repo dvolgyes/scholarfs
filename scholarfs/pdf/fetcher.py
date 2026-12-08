@@ -14,6 +14,7 @@ import httpcore2
 import httpx2
 from loguru import logger
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.sync import sync
 from scholarfs.errors import FsError
 from scholarfs.net.flight import Flight
@@ -111,7 +112,7 @@ class Fetcher:
             state = "unavailable" if exc.code in LASTING else "failed"
             asset = Asset(*remote.sources[-1], stamp(datetime.now(UTC)), PDF)
             with self.locks[remote.key]:
-                if not layout.file(remote.key, ".pdf").exists():
+                if not exists(layout.file(remote.key, ".pdf")):
                     note(
                         layout,
                         remote.key,
@@ -193,7 +194,7 @@ class Fetcher:
             asset = Asset(origin, url, stamp(datetime.now(UTC)), PDF)
             record = asset.entry(body.size, body.digest)
             with self.locks[key]:
-                if final.exists():
+                if exists(final):
                     alternate(layout, final, staged, record)
                     return final
                 final.parent.mkdir(parents=True, exist_ok=True)

@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.sync import sync
 from scholarfs.pdf.measure import measure
 from scholarfs.store.layout import Layout
@@ -27,7 +28,7 @@ def alternate(
     """
     digest = str(record["sha256"])
     kept = version(final, digest)
-    if kept.exists() or measure(final).digest == digest:
+    if exists(kept) or measure(final).digest == digest:
         return
     kept.parent.mkdir(exist_ok=True)
     staged.replace(kept)

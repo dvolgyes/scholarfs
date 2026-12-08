@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.state.encode import encode
 from scholarfs.state.library import Library
@@ -33,6 +34,6 @@ def recover(root: Path) -> Library:
         state.apply(event.change)
         state.revision = event.revision
         state.last_event_id = max(state.last_event_id, event.id)
-    if replayed or not path.exists():
+    if replayed or not exists(path):
         replace(path, dump(encode(state)))
     return state

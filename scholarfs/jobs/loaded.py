@@ -5,6 +5,7 @@ from pathlib import Path
 
 from loguru import logger
 
+from scholarfs.disk.exists import exists
 from scholarfs.jobs.slot import Slot
 from scholarfs.jobs.slotted import slotted
 
@@ -21,7 +22,7 @@ def loaded(path: Path) -> dict[str, Slot]:
     Returns:
         The slots by job name.
     """
-    if not path.exists():
+    if not exists(path):
         return {}
     try:
         return dict(map(slotted, json.loads(path.read_bytes())["jobs"]))

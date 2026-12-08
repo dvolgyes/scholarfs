@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from scholarfs.disk.dump import dump
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
@@ -36,7 +37,7 @@ def save(layout: Layout, record: Mapping[str, Any], *, at: str) -> list[str]:
     written = []
     for suffix, (data, media) in files.items():
         path = layout.file(key, suffix)
-        if path.exists() and path.read_bytes() == data:
+        if exists(path) and path.read_bytes() == data:
             continue
         replace(path, data)
         asset = Asset("semantic-scholar", SOURCE + key, at, media)

@@ -5,6 +5,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from scholarfs.disk.isfile import isfile
+
 
 def stage(final: Path, staging: Path, flags: int) -> tuple[int, Path]:
     """Return a descriptor open with ``flags`` on a new copy of ``final``.
@@ -23,7 +25,7 @@ def stage(final: Path, staging: Path, flags: int) -> tuple[int, Path]:
     fd, name = tempfile.mkstemp(dir=staging, prefix=f"{final.name}.")
     os.close(fd)
     file = Path(name)
-    if not flags & os.O_TRUNC and final.is_file():
+    if not flags & os.O_TRUNC and isfile(final):
         shutil.copyfile(final, file)
     held = os.open(file, flags & (os.O_ACCMODE | os.O_APPEND) | os.O_CLOEXEC)
     return held, file

@@ -3,6 +3,9 @@
 from functools import partial
 from pathlib import Path
 
+from scholarfs.disk.isdir import isdir
+from scholarfs.disk.isfile import isfile
+from scholarfs.disk.islink import islink
 from scholarfs.nodes.disk import Disk
 from scholarfs.nodes.folder import Child, Folder
 from scholarfs.nodes.staging import staging
@@ -25,17 +28,17 @@ def listing(
         The entries by name.
     """
     found = staging(stage, home)
-    if not path.is_dir():
+    if not isdir(path):
         return found
     for item in sorted(path.iterdir()):
         where = f"{home}/{item.name}"
-        if item.is_symlink():
+        if islink(item):
             continue
-        if item.is_dir():
+        if isdir(item):
             inner = stage and stage / item.name
             rows = partial(listing, item, where, writable=writable, stage=inner)
             disk = item if writable else None
             found[item.name] = Folder(rows, writable=writable, disk=disk)
-        elif item.is_file():
+        elif isfile(item):
             found[item.name] = Disk(item, where, writable=writable)
     return found

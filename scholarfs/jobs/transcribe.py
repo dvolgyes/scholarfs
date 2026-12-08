@@ -1,5 +1,6 @@
 """The Markdown rendition of S2 extracted text."""
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
@@ -26,10 +27,10 @@ def transcribe(layout: Layout, key: str, text: str, source: Asset) -> None:
     """
     final = layout.file(key, "-content.md")
     held = manifest(layout, key)["assets"].get(final.name) or {}
-    if final.exists() and held.get("origin") != ORIGIN:
+    if exists(final) and held.get("origin") != ORIGIN:
         return
     data = (text if text.endswith("\n") else text + "\n").encode()
-    if final.exists() and final.read_bytes() == data:
+    if exists(final) and final.read_bytes() == data:
         return
     replace(final, data)
     response = layout.document(key)

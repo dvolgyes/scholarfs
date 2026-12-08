@@ -2,6 +2,7 @@
 
 from functools import partial
 
+from scholarfs.disk.isdir import isdir
 from scholarfs.graph.views import ENDPOINTS
 from scholarfs.nodes.files import files
 from scholarfs.nodes.folder import Child, Folder
@@ -44,7 +45,7 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     stage = staged(mount.layout, notes)
     rows = partial(listing, notes, f"{home}/attachments", writable=True, stage=stage)
     found["attachments"] = Folder(rows, writable=True, disk=notes)
-    shelves = [name for name in SHELVES if (base / name).is_dir()]
+    shelves = [name for name in SHELVES if isdir(base / name)]
     for name in (*GRAPH, *shelves):
         if entry:
             found[name] = Link(f"{mount.point}{home}/{name}")

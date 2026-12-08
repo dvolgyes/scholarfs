@@ -1,5 +1,6 @@
 """The complete Markdown rendition of a PwC paper, saved once."""
 
+from scholarfs.disk.exists import exists
 from scholarfs.disk.replace import replace
 from scholarfs.errors import FsError
 from scholarfs.nodes.equipped import equipped
@@ -24,7 +25,7 @@ def pwccontent(mount: Mount, key: str) -> bytes:
     own = equipped(mount)
     path = own.places.paper(key) / "content.md"
     with mount.locks[str(path)]:
-        if path.exists():
+        if exists(path):
             return path.read_bytes()
         if recent := own.failures.check(str(path)):
             raise FsError(*recent)

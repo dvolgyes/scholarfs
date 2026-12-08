@@ -2,6 +2,8 @@
 
 import shutil
 
+from scholarfs.disk.exists import exists
+from scholarfs.disk.islink import islink
 from scholarfs.state.failure import LibraryError
 from scholarfs.store.layout import Layout
 
@@ -18,7 +20,7 @@ def sweep(layout: Layout) -> None:
         LibraryError: When a link stands in place of the directory; it is
             never followed.
     """
-    if layout.staging.is_symlink():
+    if islink(layout.staging):
         raise LibraryError(f"{layout.staging} is a link; remove it by hand")
-    if layout.staging.exists():
+    if exists(layout.staging):
         shutil.rmtree(layout.staging)
