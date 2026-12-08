@@ -67,15 +67,22 @@ class Queue:
             self.planner.later(name, max(0.0, (due - now).total_seconds()))
 
     def add(self, names: Iterable[str]) -> None:
-        """Queue each job of ``names`` that is not queued or running."""
-        with self.lock:
-            fresh = [n for n in dict.fromkeys(names) if n not in self.slots]
+        """Queue each job of ``names`` that is not queued or running.
+
+        A job is planned even when the save fails, so that its slot never
+        stays without a plan.
+        """
+        fresh: list[str] = []
+        try:
+            with self.lock:
+                fresh = [n for n in dict.fromkeys(names) if n not in self.slots]
+                for name in fresh:
+                    self.slots[name] = Slot()
+                if fresh:
+                    self.save()
+        finally:
             for name in fresh:
-                self.slots[name] = Slot()
-            if fresh:
-                self.save()
-        for name in fresh:
-            self.planner.wake(name)
+                self.planner.wake(name)
 
     def start(self, work: Callable[[str], None]) -> None:
         """Run ``work`` for each due job in the planner thread, when it is active."""
@@ -107,27 +114,35 @@ class Queue:
                 self.running = None
 
     def fail(self, name: str, exc: Exception) -> None:
-        """Record the failure of job ``name`` and plan its next attempt, if any."""
+        """Record the failure of job ``name`` and plan its next attempt, if any.
+
+        The attempt is planned even when the save fails.
+        """
         if isinstance(exc, FsError):
             reason = exc.message
             logger.warning("the job {} failed: {}", name, reason)
         else:
             reason = repr(exc)
             logger.opt(exception=exc).error("the job {} failed", name)
-        with self.lock:
-            attempts = self.slots.get(name, Slot()).attempts + 1
-            delay = (
-                min(CAP, BASE * 2 ** (attempts - 1)) if attempts < ATTEMPTS else None
-            )
-            due = (
-                None
-                if delay is None
-                else stamp(self.clock() + timedelta(seconds=delay))
-            )
-            self.slots[name] = Slot(attempts, due, reason)
-            self.save()
-        if delay is not None:
-            self.planner.later(name, delay)
+        delay: float | None = None
+        try:
+            with self.lock:
+                attempts = self.slots.get(name, Slot()).attempts + 1
+                delay = (
+                    min(CAP, BASE * 2 ** (attempts - 1))
+                    if attempts < ATTEMPTS
+                    else None
+                )
+                due = (
+                    None
+                    if delay is None
+                    else stamp(self.clock() + timedelta(seconds=delay))
+                )
+                self.slots[name] = Slot(attempts, due, reason)
+                self.save()
+        finally:
+            if delay is not None:
+                self.planner.later(name, delay)
 
     def rows(self) -> dict[str, list[dict[str, object]]]:
         """Return the pending, running and failed jobs, as ``jobs.json`` shows them."""
