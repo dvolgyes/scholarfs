@@ -7,11 +7,13 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 from scholarfs.commands.credential import ENV
+from scholarfs.state.change import Action, Change
 from scholarfs.state.failure import LibraryError
 from scholarfs.state.store import Store
 import dataclasses
@@ -117,11 +119,17 @@ def test_a_detached_mount_holds_the_library_in_its_daemon(
 
 
 def harness(data: str, point: str, key: str, url: str) -> None:
-    """Mount ``data`` at ``point`` with one paper whose PDF is at ``url``."""
+    """Mount ``data`` at ``point`` with one positive paper whose PDF is at ``url``."""
     store = Store(Path(data))
     path = Layout(store.root).stub(key)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"paperId": key, "openAccessPdf": {"url": url}}))
+    store.transact(
+        [
+            Change(Action.CREATE, "retrieval"),
+            Change(Action.CLASSIFY, "retrieval", key, None, "positive"),
+        ]
+    )
     refuse = httpx2.MockTransport(lambda _: httpx2.Response(503))
     api = Api(BASE, httpx2.Client(transport=refuse), Gate(Budget(slots=1)))
     settings = Settings()
@@ -203,6 +211,74 @@ def test_the_reader_replaces_documents_through_the_kernel(
         subprocess.run(["fusermount3", "-u", point], check=False)
         proc.wait(timeout=30)
         server.close()
+
+
+def trailer(path: Path) -> tuple[int, bytes]:
+    with path.open("rb", buffering=0) as file:
+        size = os.fstat(file.fileno()).st_size
+        file.seek(-6, os.SEEK_END)
+        return size, file.read(6)
+
+
+@pytest.mark.parametrize("together", [True, False])
+def test_two_aliases_share_one_download_of_unknown_length(
+    places: tuple[Path, Path], together: bool
+) -> None:
+    from pdf_test import PDF, Server
+
+    data, point = places
+    key = "f" * 40
+    server = Server("127.0.0.1")
+    server.delay = 0.5
+    server.routes["/a.pdf"] = (200, {"Content-Length": ""}, PDF)
+    cmd = [sys.executable, __file__, data, point, key, server.url("/a.pdf")]
+    proc = subprocess.Popen(cmd, text=True, stderr=subprocess.PIPE)
+    try:
+        until(lambda: os.path.ismount(point), what="the mount")
+        canonical = point / "papers" / key / f"{key}.pdf"
+        (entry,) = os.listdir(point / "collections" / "retrieval")
+        alias = point / "collections" / "retrieval" / entry / f"{key}.pdf"
+        assert [p.stat().st_size for p in (canonical, alias)] == [0, 0]
+        assert server.seen == []
+        with ThreadPoolExecutor(2 if together else 1) as pool:
+            found = list(pool.map(trailer, (canonical, alias)))
+        assert found == [(len(PDF), b"%%EOF\n")] * 2
+        assert len(server.seen) == 1
+        assert [p.stat().st_size for p in (canonical, alias)] == [len(PDF)] * 2
+    finally:
+        subprocess.run(["fusermount3", "-u", point], check=False)
+        proc.wait(timeout=30)
+        server.close()
+
+
+def test_a_change_behind_the_kernel_shows_within_the_cache_timeouts(
+    places: tuple[Path, Path],
+) -> None:
+    data, point = places
+    key = "c" * 40
+    kernel = Settings().kernel
+    cmd = [sys.executable, __file__, data, point, key, "http://127.0.0.1:9/a.pdf"]
+    proc = subprocess.Popen(cmd, text=True, stderr=subprocess.PIPE)
+    try:
+        until(lambda: os.path.ismount(point), what="the mount")
+        shown = point / "papers" / key / "notes.txt"
+        backing = data / "papers" / key / "notes.txt"
+        assert not shown.exists()
+        started = time.monotonic()
+        backing.parent.mkdir(parents=True, exist_ok=True)
+        backing.write_text("one\n")
+        until(shown.exists, what="the new name")
+        assert time.monotonic() - started < kernel.negative_timeout + 1
+        assert shown.stat().st_size == len("one\n")
+        started = time.monotonic()
+        backing.write_text("second\n")
+        until(lambda: shown.stat().st_size == len("second\n"), what="the new size")
+        assert time.monotonic() - started < kernel.attr_timeout + 1
+        backing.write_text("the third line\n")
+        assert shown.read_text() == "the third line\n"
+    finally:
+        subprocess.run(["fusermount3", "-u", point], check=False)
+        proc.wait(timeout=30)
 
 
 if __name__ == "__main__":

@@ -31,6 +31,10 @@ class Files(Writer):
     def open(self, path: str, flags: int) -> int:
         """Open a file; only reader and scratch files open for writing.
 
+        An open for reading drops the cached attributes of ``path``. A
+        background job, or an open from another alias, can change the size
+        that the kernel holds, and the kernel ends reads at that size.
+
         Args:
             path: The file.
             flags: The ``open`` flags.
@@ -42,7 +46,9 @@ class Files(Writer):
             FsError: ``EROFS`` for a write to any other file.
         """
         if flags & os.O_ACCMODE == os.O_RDONLY:
-            return super().open(path, flags)
+            handle = super().open(path, flags)
+            self.invalidate(path)
+            return handle
         with Guard(self.mount.journal, path), ondisk(path):
             file = self.stored(path)
             if file is None or file.is_dir():

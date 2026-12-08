@@ -83,14 +83,15 @@ def test_a_written_pdf_is_selected_for_every_alias_and_the_old_one_is_kept(
     assert (folder / f"{A}.pdf").read_bytes() == OLD
     ops.flush(path, fh)
     ops.release(path, fh)
+    assert dropped == [path, f"/papers/{A}/{A}.pdf"]
     assert slurp(ops, f"/papers/{A}/{A}.pdf")[0] == NEW
     assert slurp(ops, path)[0] == NEW
+    assert dropped[2:] == [f"/papers/{A}/{A}.pdf", path]
     assert names(ops, f"/papers/{A}/versions") == [f"{A}-{short(OLD)}.pdf"]
     assert (folder / "versions" / f"{A}-{short(OLD)}.pdf").read_bytes() == OLD
     record = assets(ops)[f"{A}.pdf"]
     assert (record["origin"], record["source"]) == ("user", path)
     assert record["sha256"] == hashlib.sha256(NEW).hexdigest()
-    assert dropped == [path, f"/papers/{A}/{A}.pdf"]
     assert staged(ops) == []
 
 
