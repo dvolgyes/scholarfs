@@ -48,7 +48,31 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache-dependency-glob: uv.lock
+      - name: Install FUSE 3 for the mount tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fuse3
       - name: Install the locked environment
         run: uv sync --locked
       - name: Run the tests
-        run: uv run pytest -n auto --cov=scholarfs --cov-report=term
+        run: uv run pytest -n auto --cov=scholarfs --cov-report=term -rs
+
+  build:
+    name: Build and check the distributions
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: false
+      - name: Build the sdist and the wheel
+        run: uv build --no-sources
+      - name: Check the package metadata that PyPI renders
+        run: uvx twine@7.0.0 check --strict dist/*
+      - name: Check that the installed wheel runs
+        run: |
+          uv venv --no-project "$RUNNER_TEMP/venv"
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install dist/*.whl
+          "$RUNNER_TEMP/venv/bin/scholarfs" --version

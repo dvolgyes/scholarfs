@@ -18,6 +18,10 @@ dependencies = [
   "tqdm>=4.70.1",
 ]
 
+[project.urls]
+Issues = "https://github.com/dvolgyes/scholarfs/issues"
+Repository = "https://github.com/dvolgyes/scholarfs"
+
 [project.scripts]
 scholarfs = "scholarfs.cli:main"
 

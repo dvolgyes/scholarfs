@@ -47,6 +47,8 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build the sdist and the wheel
         run: uv build --no-sources
+      - name: Check the package metadata that PyPI renders
+        run: uvx twine@7.0.0 check --strict dist/*
       - name: Check that the installed wheel reports the version
         env:
           VERSION: ${{ steps.version.outputs.version }}
