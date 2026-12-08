@@ -2,9 +2,9 @@
 
 from typing import Any
 
+from scholarfs.nodes.hubfile import hubfile
 from scholarfs.nodes.mount import Mount
 from scholarfs.pwc.saved import saved
-from scholarfs.refs.arxiv import arxiv
 
 
 def hfmatched(mount: Mount, value: object) -> dict[str, Any] | None:
@@ -17,11 +17,8 @@ def hfmatched(mount: Mount, value: object) -> dict[str, Any] | None:
     Returns:
         The record; ``None`` without a Hub provider, an arXiv ID or a match.
     """
-    hub = None if mount.providers is None else mount.providers.hub
-    base = arxiv(value) if isinstance(value, str) else None
-    if hub is None or base is None:
-        return None
-    found = saved(hub.paper(base) / "paper.json")
+    path = hubfile(mount, value)
+    found = None if path is None else saved(path)
     if found is None or found.data.get("state") != "matched":
         return None
     record: dict[str, Any] = found.data["paper"]

@@ -14,7 +14,7 @@ def query(mount: Mount, root: str, name: str) -> Folder:
     Naming it sends no request; a malformed name gives ``ENOENT`` and a
     log line. It is writable so that ``mv`` of a result reaches the mount.
     """
-    mount.searches.peek(root, name)
+    mount.memory.searches.peek(root, name)
     return Folder(
         partial(answer, mount, root, name),
         writable=True,

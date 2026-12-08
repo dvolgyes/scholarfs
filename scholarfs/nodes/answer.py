@@ -19,7 +19,7 @@ def answer(mount: Mount, root: str, name: str) -> dict[str, Child]:
     Returns:
         The entries by name.
     """
-    snap = mount.searches.get(root, name)
+    snap = mount.memory.searches.get(root, name)
     found: dict[str, Child] = {"status.json": Blob(dump(snap.status()))}
     for file in ("results.json", "results.tsv"):
         found[file] = Blob(outcome(snap, file))

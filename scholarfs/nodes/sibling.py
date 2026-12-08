@@ -2,8 +2,8 @@
 
 from functools import partial
 
-from scholarfs.nodes.contents import contents
 from scholarfs.nodes.folder import Child
+from scholarfs.nodes.held import held
 from scholarfs.nodes.hfclaim import hfclaim
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.pwcarxiv import pwcarxiv
@@ -30,7 +30,7 @@ def sibling(mount: Mount, key: str, name: str, *, entry: bool) -> Child | None:
     Returns:
         The entry, or ``None``.
     """
-    found = contents(mount, key, entry=entry).get(name)
+    found = held(mount, key, entry=entry).get(name)
     if found is None and name == "huggingface":
         return hfclaim(mount, s2arxiv(mount, key))
     if found is not None or name != "paperswithcode" or mount.providers is None:

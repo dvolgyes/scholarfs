@@ -9,6 +9,8 @@ from scholarfs.jobs.planner import Planner
 from scholarfs.jobs.queue import Queue
 from scholarfs.net.api import Api
 from scholarfs.nodes.equip import equip
+from scholarfs.nodes.memo import Memo
+from scholarfs.nodes.memory import Memory
 from scholarfs.nodes.mount import Mount
 from scholarfs.openalex.content import Content
 from scholarfs.pdf.fetcher import Fetcher
@@ -60,7 +62,6 @@ def assemble(
     return Mount(
         store,
         Resolver(api, layout, store),
-        searches,
         settings,
         str(point.absolute()),
         Journal(),
@@ -69,6 +70,14 @@ def assemble(
         Background(
             Planner(settings.recs.recommendation_debounce, active=background),
             Queue(layout.jobs, Planner(0.0, active=background), store.clock),
+        ),
+        Memory(
+            searches,
+            Memo(
+                settings.cache.node_cache_bytes,
+                settings.cache.node_cache_ttl,
+                timer=lambda: store.clock().timestamp(),
+            ),
         ),
         None if pwc is None else equip(layout, pwc, settings, hub=hub),
     )

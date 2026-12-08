@@ -8,6 +8,7 @@ license = "BSD-3-Clause"
 license-files = ["LICENSE", "scholarfs/_vendor/LICENSE.mfusepy"]
 authors = [{ name = "David Völgyes", email = "dvolgyes@deepconv.ai" }]
 dependencies = [
+  "cachetools>=8.0.5",
   "click>=8.5.1",
   "diskcache-rs>=0.4.13",
   "httpcore2>=2.18.1",

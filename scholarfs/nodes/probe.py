@@ -27,7 +27,7 @@ def probe(mount: Mount, root: str, name: str, child: str) -> Child | None:
     Returns:
         The entry, or ``None``.
     """
-    searches = mount.searches
+    searches = mount.memory.searches
     snap = searches.peek(root, name)
     if child == "status.json":
         return Blob(dump(snap.status()))
