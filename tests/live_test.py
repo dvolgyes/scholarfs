@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 from mount_test import scholarfs, until
+from scholarfs.commands.mount import OPENALEX
+from scholarfs.commands.secret import secret
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("SCHOLARFS_LIVE") != "1",
@@ -20,15 +22,35 @@ pytestmark = pytest.mark.skipif(
 T = "204e3073870fae3d05bcbc2f6a8e263d9b72e776"  # pragma: allowlist secret
 
 
-@pytest.fixture
-def point(tmp_path: Path) -> Iterator[Path]:
+def mounted(tmp_path: Path, extra: dict[str, str] | None = None) -> Iterator[Path]:
     data, found = tmp_path / "data", tmp_path / "point"
     found.mkdir()
-    proc = scholarfs("mount", "-d", data, "-m", found, "-f")
+    proc = scholarfs("mount", "-d", data, "-m", found, "-f", extra=extra)
     until(lambda: os.path.ismount(found), what="the mount")
     yield found
     subprocess.run(["fusermount3", "-u", found], check=False)
     assert proc.wait(timeout=60) == 0
+
+
+@pytest.fixture
+def point(tmp_path: Path) -> Iterator[Path]:
+    """A mount without an OpenAlex key."""
+    yield from mounted(tmp_path)
+
+
+@pytest.fixture
+def openalex() -> str:
+    """The OpenAlex key of the environment or of the repository's dotenv files."""
+    key = secret(OPENALEX, None, Path(__file__).parent.parent)
+    if key is None:
+        pytest.skip(f"no {OPENALEX}")
+    return key
+
+
+@pytest.fixture
+def keyed(tmp_path: Path, openalex: str) -> Iterator[Path]:
+    """A mount with the OpenAlex key, which it reads from its environment."""
+    yield from mounted(tmp_path, {OPENALEX: openalex})
 
 
 def test_a_catalog_paper_reads_through_the_kernel(point: Path) -> None:
@@ -202,14 +224,24 @@ def resolved(point: Path, ref: str) -> str:
     pytest.fail(f"{ref}: the Graph API stayed unavailable")
 
 
-def fetched(tool: str, url: str, out: Path) -> bytes | None:
-    """Download ``url`` with ``curl`` or ``wget``, following redirects like the mount."""
+def fetched(tool: str, url: str, out: Path, grant: str | None = None) -> bytes | None:
+    """Download ``url`` with ``curl`` or ``wget``, following redirects like the mount.
+
+    A ``grant`` goes in an ``Authorization`` header that a private file
+    holds, so the key never shows in the process list.
+    """
     if shutil.which(tool) is None:
         pytest.skip(f"{tool} is not installed")
     cmd = {
         "curl": ["curl", "-sSfL", "--max-redirs", "5", "-o", out, url],
         "wget": ["wget", "-q", "--max-redirect=5", "-O", out, url],
     }[tool]
+    if grant is not None:
+        conf = out.with_suffix(".conf")
+        conf.touch(mode=0o600)
+        line = f"Authorization: {grant}"
+        conf.write_text(line + "\n" if tool == "curl" else f"header = {line}\n")
+        cmd[1:1] = ["-H", f"@{conf}"] if tool == "curl" else [f"--config={conf}"]
     done = subprocess.run(cmd, check=False, timeout=300)
     return out.read_bytes() if done.returncode == 0 else None
 
@@ -255,3 +287,25 @@ def test_a_pdf_that_curl_cannot_get_is_refused_and_withheld(
     )
     got = fetched("curl", asset["source"], tmp_path / "curl.bin")
     assert got is None or not got.startswith(b"%PDF-")
+
+
+@pytest.mark.parametrize(
+    "ref", ["DOI:10.7554%2FeLife.05005", "DOI:10.1093%2Fnar%2Fgkab1112"]
+)
+def test_with_an_openalex_key_the_content_api_gives_the_pdf(
+    keyed: Path, tmp_path: Path, openalex: str, ref: str
+) -> None:
+    key = resolved(keyed, ref)
+    body = (keyed / "papers" / key / f"{key}.pdf").read_bytes()
+    manifest = (tmp_path / "data" / "papers" / key / f"{key}-manifest.json").read_text()
+    assert openalex not in manifest
+    asset = json.loads(manifest)["assets"][f"{key}.pdf"]
+    assert asset["origin"] == "openalex"
+    assert asset["source"].startswith("https://content.openalex.org/works/W")
+    assert body.startswith(b"%PDF-")
+    assert hashlib.sha256(body).hexdigest() == asset["sha256"]
+    for tool in ("curl", "wget"):
+        got = fetched(
+            tool, asset["source"], tmp_path / f"{tool}.pdf", f"Bearer {openalex}"
+        )
+        assert got == body, tool

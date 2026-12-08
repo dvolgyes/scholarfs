@@ -4,15 +4,16 @@ from functools import partial
 from pathlib import Path
 
 from scholarfs.fs.journal import Journal
-from scholarfs.net.api import Api
-from scholarfs.nodes.equip import equip
-from scholarfs.nodes.mount import Mount
-from scholarfs.pdf.fetcher import Fetcher
-from scholarfs.pwc.client import Client
-from scholarfs.pdf.guarded import Guarded
 from scholarfs.jobs.background import Background
 from scholarfs.jobs.planner import Planner
 from scholarfs.jobs.queue import Queue
+from scholarfs.net.api import Api
+from scholarfs.nodes.equip import equip
+from scholarfs.nodes.mount import Mount
+from scholarfs.openalex.content import Content
+from scholarfs.pdf.fetcher import Fetcher
+from scholarfs.pdf.guarded import Guarded
+from scholarfs.pwc.client import Client
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.fetch import fetch
 from scholarfs.search.searches import Searches
@@ -31,6 +32,7 @@ def assemble(
     background: bool = False,  # prr: noqa: PRR026
     pwc: Client | None = None,
     hub: Api | None = None,
+    content: Content | None = None,
 ) -> Mount:
     """Return the mount state of the library that ``store`` holds.
 
@@ -43,6 +45,7 @@ def assemble(
         pwc: The Papers with Code client; ``None`` leaves its root out.
         hub: The Hugging Face client; it needs ``pwc``, and ``None`` leaves
             its root out.
+        content: The OpenAlex content API; ``None`` leaves it out.
 
     Returns:
         The mount state.
@@ -61,7 +64,7 @@ def assemble(
         settings,
         str(point.absolute()),
         Journal(),
-        Fetcher(settings.net, Guarded(), locks),
+        Fetcher(settings.net, Guarded(), locks, content=content),
         locks,
         Background(
             Planner(settings.recs.recommendation_debounce, active=background),

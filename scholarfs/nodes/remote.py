@@ -10,12 +10,11 @@ class Remote:
     Its size reads as 0 until then.
 
     :ivar key: The canonical paper ID.
-    :ivar origin: The provider of the URL.
-    :ivar url: The PDF URL.
+    :ivar sources: The origin and URL of each source, in the order a
+        fetch tries them.
     :ivar home: The mount path of the canonical file.
     """
 
     key: str
-    origin: str
-    url: str
+    sources: tuple[tuple[str, str], ...]
     home: str

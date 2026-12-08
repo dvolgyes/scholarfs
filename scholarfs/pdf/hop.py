@@ -9,6 +9,7 @@ import httpx2
 
 from scholarfs.errors import FsError
 from scholarfs.net.agent import AGENT
+from scholarfs.pdf.grants import grants
 from scholarfs.pdf.length import length
 from scholarfs.pdf.refusal import refusal
 from scholarfs.pdf.spool import spool
@@ -36,11 +37,13 @@ def hop(
     *,
     limit: int,
     deadline: float,
+    grant: str | None = None,
 ) -> Spooled | str:
     """Send one GET for ``url``; return the checked body, or the next URL of a redirect.
 
-    The request carries no cookie, credential or referrer, and asks for an
-    unencoded body, so the declared length is the length of the bytes.
+    The request carries no cookie or referrer, and no credential but
+    ``grant``. It asks for an unencoded body, so the declared length is the
+    length of the bytes.
 
     Args:
         pool: The connections.
@@ -48,6 +51,7 @@ def hop(
         out: The staged file.
         limit: The most bytes accepted.
         deadline: The monotonic time at which the download fails.
+        grant: The ``Authorization`` value for this host, or ``None``.
 
     Returns:
         The body facts, or the absolute URL of a redirect.
@@ -56,14 +60,18 @@ def hop(
         FsError: The errno of a refusal, a transfer failure or a body that is
             not the PDF.
     """
-    left = max(deadline - time.monotonic(), 0.0)
     where = httpcore2.URL(
         scheme=url.raw_scheme, host=url.raw_host, port=url.port, target=url.raw_path
     )
-    timeouts = dict.fromkeys(("connect", "read", "write", "pool"), left)
+    timeouts = dict.fromkeys(
+        ("connect", "read", "write", "pool"), max(deadline - time.monotonic(), 0.0)
+    )
     try:
         with pool.stream(
-            "GET", where, headers=HEADERS, extensions={"timeout": timeouts}
+            "GET",
+            where,
+            headers=HEADERS + grants(grant),
+            extensions={"timeout": timeouts},
         ) as response:
             fields = httpx2.Headers(response.headers)
             if response.status in REDIRECTS:

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from scholarfs.commands.credential import ENV
+from scholarfs.commands.mount import OPENALEX
 from scholarfs.state.change import Action, Change
 from scholarfs.state.failure import LibraryError
 from scholarfs.state.store import Store
@@ -55,10 +56,19 @@ def free(data: Path) -> bool:
     return True
 
 
-def scholarfs(*args: str | Path) -> subprocess.Popen[str]:
-    env = {k: v for k, v in os.environ.items() if k != ENV}
+def scholarfs(
+    *args: str | Path, extra: dict[str, str] | None = None
+) -> subprocess.Popen[str]:
+    """Run the CLI with no API key, from a folder without dotenv files."""
+    env = {k: v for k, v in os.environ.items() if k not in {ENV, OPENALEX}}
     cmd = [sys.executable, "-m", "scholarfs", *map(str, args)]
-    return subprocess.Popen(cmd, env=env, text=True, stderr=subprocess.PIPE)
+    return subprocess.Popen(
+        cmd,
+        env=env | (extra or {}),
+        cwd=Path(__file__).parent / "data",
+        text=True,
+        stderr=subprocess.PIPE,
+    )
 
 
 @pytest.fixture

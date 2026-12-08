@@ -14,22 +14,34 @@ from scholarfs.hf.connect import connect as hubconnect
 from scholarfs.net.policy import Policy
 from scholarfs.net.shelves import shelves
 from scholarfs.nodes.assemble import assemble
+from scholarfs.openalex.connect import connect as oaconnect
+from scholarfs.openalex.content import Content
 from scholarfs.pwc.connect import connect as mcp
 from scholarfs.s2.connect import connect
 from scholarfs.settings.model import Settings
 from scholarfs.state.store import Store
 
 
-def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> None:
+def serve(
+    store: Store,
+    point: Path,
+    *,
+    key: str | None,
+    openalex: str | None = None,
+    foreground: bool,
+) -> None:
     """Mount the library of ``store`` at ``point`` until it is unmounted.
 
-    S2 answers and PwC tool results are kept for ``s2_cache_ttl`` and
-    ``pwc_cache_ttl``; Hugging Face answers are not.
+    S2 and OpenAlex answers are kept for ``s2_cache_ttl``, PwC tool
+    results for ``pwc_cache_ttl``; Hugging Face answers are not. With an
+    OpenAlex key, a PDF that no other source gives comes from its content
+    API.
 
     Args:
         store: The locked and recovered library.
         point: The resolved mountpoint.
         key: The S2 API key, or ``None``.
+        openalex: The OpenAlex API key, or ``None``.
         foreground: Keep the mount in the terminal instead of detaching.
 
     Raises:
@@ -48,6 +60,12 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
             background=key is not None,
             pwc=mcp(policy=policy, shelf=pwc),
             hub=hubconnect(policy=policy),
+            content=None
+            if openalex is None
+            else Content(
+                oaconnect(openalex, policy=policy, shelf=s2),
+                grant=f"Bearer {openalex}",
+            ),
         ),
         owner=(os.getuid(), os.getgid()),
         mtime=time.time_ns(),

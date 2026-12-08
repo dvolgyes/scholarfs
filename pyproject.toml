@@ -13,6 +13,7 @@ dependencies = [
   "httpcore2>=2.18.1",
   "httpx2>=2.18.1",
   "loguru>=0.8.0",
+  "python-dotenv>=1.2.4",
   "tqdm>=4.70.1",
 ]
 

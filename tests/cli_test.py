@@ -10,7 +10,9 @@ from loguru import logger
 from scholarfs.cli import main
 from scholarfs.commands import serve
 from scholarfs.commands.credential import ENV, credential
+from scholarfs.commands.mount import OPENALEX
 from scholarfs.commands.options import options
+from scholarfs.fs.session import Session
 from scholarfs.settings.kernel import Kernel
 from scholarfs.state.store import Store
 
@@ -149,3 +151,25 @@ def test_only_the_mounting_user_reads_the_library() -> None:
     assert "allow_other" not in opts
     assert opts["entry_timeout"] == 3.0
     assert opts["foreground"] is True
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_the_openalex_key_comes_from_the_flag_or_a_dotenv_file(
+    places: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, *, flag: bool
+) -> None:
+    grants: list[str | None] = []
+
+    def bridge(ops: Session, *args: object, **kwargs: object) -> None:
+        content = ops.mount.pdfs.content
+        grants.append(None if content is None else content.grant)
+
+    monkeypatch.setattr(serve, "Bridge", bridge)
+    monkeypatch.delenv(OPENALEX, raising=False)
+    data, point = places
+    monkeypatch.chdir(data.parent)
+    (data.parent / ".env").write_text(f"{OPENALEX}=from-dotenv\n")
+    given = ["-O", "from-flag"] if flag else []
+    code, out = run("mount", "-d", data, "-m", point, *given)
+    assert code == 0
+    assert grants == [f"Bearer {'from-flag' if flag else 'from-dotenv'}"]
+    assert "from-" not in out

@@ -106,7 +106,7 @@ def fetcher(net: Net | None = None) -> Fetcher:
 
 
 def remote(url: str) -> Remote:
-    return Remote(KEY, "semantic-scholar", url, f"/papers/{KEY}/{KEY}.pdf")
+    return Remote(KEY, (("semantic-scholar", url),), f"/papers/{KEY}/{KEY}.pdf")
 
 
 def code(error: pytest.ExceptionInfo[FsError]) -> int:
