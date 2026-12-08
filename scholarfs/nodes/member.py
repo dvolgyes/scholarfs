@@ -1,10 +1,9 @@
 """One entry of a collection view, found by its ID."""
 
-from scholarfs.names.key import key
 from scholarfs.nodes.folder import Folder
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.paper import paper
-from scholarfs.refs.parse import parse
+from scholarfs.refs.reference import reference
 from scholarfs.state.view import View
 
 
@@ -22,7 +21,7 @@ def member(mount: Mount, shown: View, name: str) -> Folder | None:
     Returns:
         The entry directory, or ``None``.
     """
-    ref = key(name) or parse(name)
+    ref = reference(name)
     found = ref and mount.resolver.known(ref)
     state = mount.store.state
     if not found or shown.label is None:

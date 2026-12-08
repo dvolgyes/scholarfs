@@ -16,7 +16,8 @@ from scholarfs.refs.present import present
 def papers(mount: Mount, names: tuple[str, ...]) -> Node:
     """Return the node at ``papers/<names>``; never sends a request.
 
-    ``papers/`` lists nothing. A retired ID is a link to its canonical
+    ``papers/`` lists nothing, and is writable so that ``mv`` of a paper
+    directory reaches the mount. A retired ID is a link to its canonical
     directory; an ID that the library does not know is absent.
 
     Args:
@@ -30,7 +31,7 @@ def papers(mount: Mount, names: tuple[str, ...]) -> Node:
         FsError: ``ENOENT`` for an unknown or malformed ID.
     """
     if not names:
-        return Folder()
+        return Folder(writable=True)
     key = names[0]
     if not S2_ID.fullmatch(key):
         raise FsError(ENOENT, "")

@@ -1,14 +1,21 @@
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from errno import EEXIST
+from functools import partial
 from pathlib import Path
 
 import pytest
 
+from scholarfs.errors import FsError
 from scholarfs.state.change import Action, Change
 from scholarfs.state.failure import LibraryError
 from scholarfs.state.label import Label
+from scholarfs.state.gestures.classify import classify as classify_gesture
 from scholarfs.state.store import Store
+from scholarfs.state.view import Kind, View
 
 A = "a" * 40
 B = "b" * 40
@@ -230,3 +237,35 @@ def test_remove_needs_empty_collection(store: Store) -> None:
 def test_apply_refuses_incomplete_change(store: Store) -> None:
     with pytest.raises(ValueError, match="cannot apply"):
         store.transact([Change(Action.CLASSIFY, "x")])
+
+
+def test_concurrent_gestures_plan_from_the_committed_state(store: Store) -> None:
+    store.transact([create("c")])
+    start = threading.Barrier(2)
+
+    def gesture() -> int | None:
+        start.wait()
+        try:
+            store.commit(
+                partial(classify_gesture, dest=View("c", Kind.POSITIVE), paper="p")
+            )
+        except FsError as error:
+            return error.code
+        return None
+
+    with ThreadPoolExecutor(2) as pool:
+        codes = sorted(pool.map(lambda _: gesture(), range(2)), key=str)
+    assert codes == [EEXIST, None]
+    assert [e.change.action for e in store.history()] == [
+        Action.CREATE,
+        Action.CLASSIFY,
+    ]
+
+
+def test_failed_plan_commits_nothing(store: Store) -> None:
+    def plan(_: object) -> list[Change]:
+        raise FsError(1, "no")
+
+    with pytest.raises(FsError):
+        store.commit(plan)
+    assert store.history() == []

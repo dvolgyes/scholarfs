@@ -259,7 +259,7 @@ def test_paperid_records_an_alias_for_a_merged_id(ops: Reader, wire: Wire) -> No
 
 def test_query_runs_once_at_first_listing(ops: Reader, wire: Wire) -> None:
     query = "/search/graph retrieval&limit=5"
-    assert attrs(ops, query)["st_mode"] == st.S_IFDIR | 0o555
+    assert attrs(ops, query)["st_mode"] == st.S_IFDIR | 0o755
     status, _ = slurp(ops, f"{query}/status.json")
     assert json.loads(status)["state"] == "pending"
     assert errno_of(ops.getattr, f"{query}/.git", None) == ENOENT

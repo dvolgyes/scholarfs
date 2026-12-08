@@ -12,9 +12,11 @@ def query(mount: Mount, root: str, name: str) -> Folder:
     """Return the directory that the name ``name`` under ``root`` asks for.
 
     Naming it sends no request; a malformed name gives ``ENOENT`` and a
-    log line.
+    log line. It is writable so that ``mv`` of a result reaches the mount.
     """
     mount.searches.peek(root, name)
     return Folder(
-        partial(answer, mount, root, name), find=partial(probe, mount, root, name)
+        partial(answer, mount, root, name),
+        writable=True,
+        find=partial(probe, mount, root, name),
     )

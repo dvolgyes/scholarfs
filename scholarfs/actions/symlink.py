@@ -1,0 +1,50 @@
+"""``ln -s``: link a paper into a classification view."""
+
+import posixpath
+from errno import EROFS
+from functools import partial
+
+from scholarfs.actions.identify import identify
+from scholarfs.actions.named import named
+from scholarfs.actions.parts import parts
+from scholarfs.errors import FsError
+from scholarfs.nodes.mount import Mount
+from scholarfs.state.event import Event
+from scholarfs.state.gestures.move import move
+from scholarfs.state.view import View
+
+
+def symlink(mount: Mount, path: str, target: str) -> tuple[list[Event], str]:
+    """Apply ``ln -s target path``.
+
+    A target inside the mount is read from its text, never through the
+    mount: its last component names the paper.
+
+    Args:
+        mount: The mount.
+        path: The new link.
+        target: The text of the link.
+
+    Returns:
+        The committed events and the mount path of the paper directory,
+        which the new name shows as a link until the kernel looks again.
+
+    Raises:
+        FsError: ``EROFS`` outside a classification view, and for a target
+            outside the mount; the errno of the planner or the lookup.
+    """
+    point = mount.point.rstrip("/")
+    if target.startswith("/") and not target.startswith(point + "/"):
+        raise FsError(EROFS, f"ln -s {target}: a BibTeX file link is not supported yet")
+    match parts(path):
+        case ("collections", folder, name) if dest := View.find(
+            folder, mount.store.state
+        ):
+            ref = posixpath.basename(posixpath.normpath(target))
+            paper = identify(mount, ref, fetch=True)
+            named(mount, name, ref=ref, paper=paper)
+            events = mount.store.commit(
+                partial(move, source=None, dest=dest, paper=paper)
+            )
+            return events, f"{point}/papers/{paper}"
+    raise FsError(EROFS, f"ln -s {target} {path}: not a gesture")

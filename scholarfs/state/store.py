@@ -24,6 +24,7 @@ from scholarfs.state.recover import recover
 from scholarfs.state.scan import scan
 
 type Clock = Callable[[], datetime]
+type Plan = Callable[[Library], list[Change]]
 
 
 class Store:
@@ -72,18 +73,32 @@ class Store:
     def transact(self, changes: list[Change]) -> list[Event]:
         """Commit ``changes`` as one revision; an empty list commits nothing.
 
-        The events are appended and synced before ``library.json`` is
-        replaced, so recovery can always finish a commit.
-
         Args:
             changes: The changes, applied in order.
 
         Returns:
             The committed events.
         """
-        if not changes:
-            return []
+        return self.commit(lambda _: changes)
+
+    def commit(self, plan: Plan) -> list[Event]:
+        """Commit the changes that ``plan`` returns for the current state.
+
+        The plan runs under the commit lock, so no other commit can change
+        the state it reads. The events are appended and synced before
+        ``library.json`` is replaced, so recovery can always finish a commit.
+
+        Args:
+            plan: Returns the changes for a state, or raises to commit nothing;
+                it must not send a request.
+
+        Returns:
+            The committed events.
+        """
         with self.mutex:
+            changes = plan(self.state)
+            if not changes:
+                return []
             draft = copy.deepcopy(self.state)
             for change in changes:
                 draft.apply(change)
