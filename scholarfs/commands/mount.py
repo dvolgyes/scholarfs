@@ -5,7 +5,7 @@ from pathlib import Path
 import click
 from loguru import logger
 
-from scholarfs.commands.credential import credential
+from scholarfs.commands.credential import ENV, credential
 from scholarfs.commands.places import places
 from scholarfs.commands.secret import secret
 from scholarfs.commands.serve import serve
@@ -30,7 +30,7 @@ OPENALEX = "OPENALEX_API_KEY"
     "--key-file",
     type=click.Path(exists=True, dir_okay=False),
     help="A file outside the library whose first line is the S2 API key; "
-    "else SEMANTIC_SCHOLAR_API_KEY.",
+    f"else {ENV} from the environment, .env.local or .env; else anonymous access.",
 )
 @click.option(
     "-O",
@@ -64,7 +64,7 @@ def mount(
             its state cannot be read.
     """
     root, point = places(Path(data), Path(mountpoint))
-    key = credential(None if key_file is None else Path(key_file), root)
+    key = credential(None if key_file is None else Path(key_file), root, Path.cwd())
     if key is None:
         logger.warning("no S2 API key: requests share the anonymous pool")
     openalex = secret(OPENALEX, openalex_api_key, Path.cwd())

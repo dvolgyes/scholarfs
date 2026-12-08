@@ -23,6 +23,7 @@ from typing import Any
 import pytest
 
 from scholarfs.commands.credential import ENV
+from scholarfs.commands.secret import secret
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("SCHOLARFS_LATENCY") != "1",
@@ -183,7 +184,7 @@ def report(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         pytest.skip("curl is not installed")
     root = tmp_path_factory.mktemp("latency")
     found = {
-        "s2_key": bool(os.environ.get(ENV)),
+        "s2_key": secret(ENV, None, Path.cwd()) is not None,
         "sequential": sequential(root / "one"),
         "parallel": parallel(root / "two"),
     }

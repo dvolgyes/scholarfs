@@ -119,8 +119,19 @@ def test_a_key_file_wins_over_the_environment(
     key = tmp_path / "key"
     key.write_text("  from-file  \nsecond line\n")
     data = tmp_path / "data"
-    assert credential(key, data) == "from-file"
-    assert credential(None, data) == "from-env"
+    (tmp_path / ".env").write_text(f"{ENV}=from-dotenv\n")
+    assert credential(key, data, tmp_path) == "from-file"
+    assert credential(None, data, tmp_path) == "from-env"
+
+
+def test_without_a_key_file_or_environment_the_key_comes_from_dotenv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(ENV, raising=False)
+    (tmp_path / ".env").write_text(f"OTHER=x\n{ENV}=from-dotenv\n")
+    assert credential(None, tmp_path / "data", tmp_path) == "from-dotenv"
+    (tmp_path / ".env.local").write_text(f"{ENV}=from-local\n")
+    assert credential(None, tmp_path / "data", tmp_path) == "from-local"
 
 
 @pytest.mark.parametrize("value", [None, ""])
@@ -131,7 +142,8 @@ def test_no_key_means_the_anonymous_pool(
         monkeypatch.delenv(ENV, raising=False)
     else:
         monkeypatch.setenv(ENV, value)
-    assert credential(None, tmp_path) is None
+    (tmp_path / ".env").write_text(f"OTHER=x\n{ENV}=\n")
+    assert credential(None, tmp_path / "data", tmp_path) is None
 
 
 @pytest.mark.parametrize("text", ["", "\n", "   \nkey\n"])
