@@ -1,0 +1,45 @@
+"""The entries of a paper directory (D3)."""
+
+from functools import partial
+
+from scholarfs.nodes.files import files
+from scholarfs.nodes.folder import Child, Folder
+from scholarfs.nodes.link import Link
+from scholarfs.nodes.listing import listing
+from scholarfs.nodes.mount import Mount
+
+GRAPH = ("references", "cited-by", "authors")
+SHELVES = ("versions", "source")
+
+
+def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
+    """Return the entries of the canonical directory of ``key``, or of an entry.
+
+    Files and ``attachments/`` are the same in both. In an entry directory,
+    the relationship directories, ``versions`` and ``source`` are links to
+    the canonical ones.
+
+    Args:
+        mount: The mount.
+        key: The canonical paper ID.
+        entry: Whether the directory is an entry in a list view.
+
+    Returns:
+        The entries by name.
+    """
+    home = f"/papers/{key}"
+    base = mount.layout.papers / key
+    found: dict[str, Child] = dict(files(mount, key))
+    rows = partial(listing, base / "attachments", f"{home}/attachments", writable=True)
+    found["attachments"] = Folder(rows, writable=True)
+    shelves = [name for name in SHELVES if (base / name).is_dir()]
+    for name in (*GRAPH, *shelves):
+        if entry:
+            found[name] = Link(f"{mount.point}{home}/{name}")
+        elif name in GRAPH:
+            found[name] = Folder()
+        else:
+            found[name] = Folder(
+                partial(listing, base / name, f"{home}/{name}", writable=False)
+            )
+    return found

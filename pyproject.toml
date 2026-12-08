@@ -38,6 +38,10 @@ exclude = ["venv", "\\.venv", "\\.direnv", "tests", "\\.git", "setup\\.py", "sch
 [tool.mypy]
 exclude = ["scholarfs/_vendor/"]
 
+[[tool.mypy.overrides]]
+module = "scholarfs._vendor.*"
+follow_imports = "skip"
+
 [tool.pydoclint]
 style = "google"
 allow-init-docstring = true

@@ -6,14 +6,13 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from errno import EIO
 from functools import partial
+from typing import Any
 
 from loguru import logger
 
 from scholarfs.errors import FsError
-from scholarfs.net.api import Api
 from scholarfs.net.flight import Flight
 from scholarfs.search.query import Query
-from scholarfs.search.run import run
 from scholarfs.search.snapshot import Snapshot
 
 type Key = tuple[str, str]
@@ -26,7 +25,7 @@ class Searches:
     failed one fails every access at once until ``ttl`` passes, then runs
     again. Concurrent first accesses share one run.
 
-    :ivar api: The S2 client.
+    :ivar fetch: Runs one search and returns its hits.
     :ivar size: The most snapshots kept (``max_query_dirs``).
     :ivar ttl: Seconds before a failed search runs again (``failure_ttl``).
     :ivar clock: Returns the current time.
@@ -35,7 +34,7 @@ class Searches:
     :ivar kept: The snapshots, least recently used first.
     """
 
-    api: Api
+    fetch: Callable[[Query], list[dict[str, Any]]]
     size: int
     ttl: float
     clock: Callable[[], datetime]
@@ -45,7 +44,7 @@ class Searches:
 
     def __init__(
         self,
-        api: Api,
+        fetch: Callable[[Query], list[dict[str, Any]]],
         *,
         size: int = 256,
         ttl: float = 60.0,
@@ -54,12 +53,13 @@ class Searches:
         """Create an empty session.
 
         Args:
-            api: The S2 client.
+            fetch: Runs one search and returns its hits, or raises
+                ``FsError``.
             size: The most snapshots kept.
             ttl: Seconds before a failed search runs again.
             clock: Returns the current time.
         """
-        self.api = api
+        self.fetch = fetch
         self.size = size
         self.ttl = ttl
         self.clock = clock
@@ -122,7 +122,7 @@ class Searches:
         """Run ``query`` and keep its snapshot, success or failure."""
         at = self.clock()
         try:
-            snap = Snapshot(query, at, tuple(run(self.api, query)))
+            snap = Snapshot(query, at, tuple(self.fetch(query)))
         except FsError as exc:
             logger.warning("{}/{}: {}", query.root, query.name, exc.message)
             snap = Snapshot(query, at, error=exc.message, code=exc.code)

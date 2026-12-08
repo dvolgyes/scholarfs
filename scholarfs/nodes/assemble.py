@@ -1,0 +1,43 @@
+"""The mount state built from its parts."""
+
+from functools import partial
+from pathlib import Path
+
+from scholarfs.fs.journal import Journal
+from scholarfs.net.api import Api
+from scholarfs.nodes.mount import Mount
+from scholarfs.refs.resolver import Resolver
+from scholarfs.search.fetch import fetch
+from scholarfs.search.searches import Searches
+from scholarfs.settings.model import Settings
+from scholarfs.state.store import Store
+from scholarfs.store.layout import Layout
+
+
+def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Mount:
+    """Return the mount state of the library that ``store`` holds.
+
+    Args:
+        store: The opened library.
+        api: The S2 client.
+        settings: The settings in effect.
+        point: The mountpoint; made absolute.
+
+    Returns:
+        The mount state.
+    """
+    layout = Layout(store.root)
+    searches = Searches(
+        partial(fetch, api, layout),
+        size=settings.limits.max_query_dirs,
+        ttl=settings.net.failure_ttl,
+    )
+    return Mount(
+        store,
+        layout,
+        Resolver(api, layout, store),
+        searches,
+        settings,
+        str(point.absolute()),
+        Journal(),
+    )

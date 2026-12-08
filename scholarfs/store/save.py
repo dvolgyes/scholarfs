@@ -4,13 +4,11 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from scholarfs.bib.render import render
 from scholarfs.disk.dump import dump
 from scholarfs.disk.replace import replace
-from scholarfs.store.abstract import abstract
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
-from scholarfs.store.metadata import metadata
+from scholarfs.store.snapshots import snapshots
 
 SOURCE = "https://api.semanticscholar.org/graph/v1/paper/"
 
@@ -31,12 +29,7 @@ def save(layout: Layout, record: Mapping[str, Any], *, at: str) -> list[str]:
         The names of the files written.
     """
     key = Layout.check(record["paperId"])
-    files = {
-        "-metadata.json": (dump(metadata(record)), "application/json"),
-        ".bib": (render(record).encode(), "application/x-bibtex"),
-    }
-    if text := abstract(record):
-        files["-abstract.md"] = (text.encode(), "text/markdown")
+    files = snapshots(record)
     index = layout.file(key, "-manifest.json")
     manifest: dict[str, Any] = (
         json.loads(index.read_bytes())

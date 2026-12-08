@@ -1,6 +1,7 @@
 import json
 import threading
 import time
+from functools import partial
 from datetime import UTC, datetime, timedelta
 from errno import EIO, ENOENT
 
@@ -12,6 +13,7 @@ from conftest import Fake
 from scholarfs.errors import FsError
 from scholarfs.net.policy import Policy
 from scholarfs.search.query import Query
+from scholarfs.search.run import run
 from scholarfs.search.searches import Searches
 
 AT = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
@@ -74,7 +76,7 @@ def test_search_runs_once_and_keeps_its_snapshot(fake: Fake) -> None:
         calls.append(request)
         return hits(request)
 
-    searches = Searches(fake(count), clock=lambda: AT)
+    searches = Searches(partial(run, fake(count)), clock=lambda: AT)
     assert searches.peek("search", "q&limit=3").state == "pending"
     assert not calls
     snap = searches.get("search", "q&limit=3")
@@ -109,7 +111,7 @@ def test_concurrent_first_accesses_share_one_search(fake: Fake) -> None:
         time.sleep(0.05)
         return hits(request)
 
-    searches = Searches(fake(slow))
+    searches = Searches(partial(run, fake(slow)))
     threads = [
         threading.Thread(target=searches.get, args=("search", "q")) for _ in range(4)
     ]
@@ -130,7 +132,9 @@ def test_failed_search_waits_for_failure_ttl(fake: Fake) -> None:
         return httpx2.Response(500) if calls == 1 else hits(request)
 
     searches = Searches(
-        fake(busy, policy=Policy(attempts=1)), ttl=60, clock=lambda: now[0]
+        partial(run, fake(busy, policy=Policy(attempts=1))),
+        ttl=60,
+        clock=lambda: now[0],
     )
     for _ in range(2):
         with pytest.raises(FsError) as err:
@@ -146,7 +150,7 @@ def test_failed_search_waits_for_failure_ttl(fake: Fake) -> None:
 
 
 def test_least_recent_snapshot_goes_first(fake: Fake) -> None:
-    searches = Searches(fake(hits), size=2)
+    searches = Searches(partial(run, fake(hits)), size=2)
     for name in ("a", "b"):
         searches.get("search", name)
     searches.get("search", "a")
@@ -168,7 +172,7 @@ def test_title_and_author_searches(fake: Fake) -> None:
             },
         )
 
-    searches = Searches(fake(answer))
+    searches = Searches(partial(run, fake(answer)))
     assert searches.get("search-title", "Nothing&limit=3").hits == ()
     assert (
         searches.get("search-author", "Daniel Weld&limit=5")
@@ -201,7 +205,9 @@ def test_snippet_search_resolves_papers_by_corpus_id(fake: Fake) -> None:
         ]
         return httpx2.Response(200, json={"data": data})
 
-    snap = Searches(fake(answer)).get("search-snippet", "contrastive learning&limit=3")
+    snap = Searches(partial(run, fake(answer))).get(
+        "search-snippet", "contrastive learning&limit=3"
+    )
     assert [(h["text"], h["paperId"], h["title"]) for h in snap.hits] == [
         ("first", "p11", "Eleven"),
         ("second", "p11", "Eleven"),
