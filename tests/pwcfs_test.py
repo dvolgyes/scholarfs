@@ -327,6 +327,48 @@ def test_control_stats_count_both_hosts(ops: Session) -> None:
     assert hosts["paperswithcode.co"]["requests"] >= 1
 
 
+def test_the_preview_lists_the_record_fields(ops: Session) -> None:
+    assert slurp(ops, f"{PAPER}/pwc-755-preview.md")[0].decode() == (
+        "# Attention Is All You Need\n"
+        "\n"
+        "- Authors: Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit,"
+        " Llion Jones, Aidan N. Gomez\n"
+        "- Published: 2017-06-12\n"
+        "- arXiv: 1706.03762\n"
+        "- Tasks: Constituency Parsing, Language Modeling, Machine Translation\n"
+        "- Methods: Adam, BLEU, BPE, CNN, Convolution, Dropout\n"
+        "- Links: <https://arxiv.org/abs/1706.03762v7>,"
+        " <https://arxiv.org/pdf/1706.03762v7.pdf>\n"
+        "- Papers with Code: <https://paperswithcode.co/paper/755>\n"
+        "\n"
+        "Source: Papers with Code MCP `get_paper_info`.\n"
+    )
+
+
+def test_the_preview_names_missing_fields(world: World) -> None:
+    empty = dict.fromkeys(
+        ("title", "authors", "published", "arxiv_id", "url", "pdf_url", "tasks")
+    )
+    paper = {"paper": {**recorded("paper")["paper"], **empty, "methods": []}}
+    world.catalog.answers["get_paper_info"] = lambda _: paper
+    ops = world.open()
+    try:
+        found = slurp(ops, f"{PAPER}/pwc-755-preview.md")[0].decode()
+    finally:
+        close(ops)
+    assert found.splitlines()[:9] == [
+        "# Untitled",
+        "",
+        "- Authors: none",
+        "- Published: unknown",
+        "- arXiv: none",
+        "- Tasks: none",
+        "- Methods: none",
+        "- Links: none",
+        "- Papers with Code: <https://paperswithcode.co/paper/755>",
+    ]
+
+
 def test_a_record_with_a_malformed_tag_slug_skips_it(world: World) -> None:
     paper = copy.deepcopy(recorded("paper"))
     paper["paper"]["tasks"].append({"id": "1", "name": "Bad", "slug": "../etc"})
