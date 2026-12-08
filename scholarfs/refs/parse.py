@@ -4,6 +4,7 @@ import re
 from types import MappingProxyType
 
 from scholarfs.names.entry import S2_ID
+from scholarfs.names.unescape import unescape
 
 FORMS = MappingProxyType(
     {
@@ -41,7 +42,7 @@ def parse(name: str) -> str | None:
     if not sep or form is None:
         return None
     spelling, pattern = form
-    value = re.sub("%2[Ff]", "/", rest).replace("%25", "%")
+    value = unescape(rest)
     if not pattern.fullmatch(value):
         return None
     if spelling == "ARXIV":

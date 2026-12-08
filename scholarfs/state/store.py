@@ -18,6 +18,7 @@ from scholarfs.state.change import Action, Change
 from scholarfs.state.encode import encode
 from scholarfs.state.event import Event
 from scholarfs.state.library import Library
+from scholarfs.stamp import stamp
 from scholarfs.state.lock import lock
 from scholarfs.state.recover import recover
 from scholarfs.state.scan import scan
@@ -87,7 +88,7 @@ class Store:
             for change in changes:
                 draft.apply(change)
             draft.revision += 1
-            at = self.clock().astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            at = stamp(self.clock())
             first = draft.last_event_id + 1
             events = [
                 Event(i, draft.revision, at, c) for i, c in enumerate(changes, first)
