@@ -228,7 +228,8 @@ def fetched(tool: str, url: str, out: Path, grant: str | None = None) -> bytes |
     """Download ``url`` with ``curl`` or ``wget``, following redirects like the mount.
 
     A ``grant`` goes in an ``Authorization`` header that a private file
-    holds, so the key never shows in the process list.
+    holds for the run only, so the key never shows in the process list and
+    does not stay in the kept test folders.
     """
     if shutil.which(tool) is None:
         pytest.skip(f"{tool} is not installed")
@@ -236,13 +237,16 @@ def fetched(tool: str, url: str, out: Path, grant: str | None = None) -> bytes |
         "curl": ["curl", "-sSfL", "--max-redirs", "5", "-o", out, url],
         "wget": ["wget", "-q", "--max-redirect=5", "-O", out, url],
     }[tool]
+    conf = out.with_suffix(".conf")
     if grant is not None:
-        conf = out.with_suffix(".conf")
         conf.touch(mode=0o600)
         line = f"Authorization: {grant}"
         conf.write_text(line + "\n" if tool == "curl" else f"header = {line}\n")
         cmd[1:1] = ["-H", f"@{conf}"] if tool == "curl" else [f"--config={conf}"]
-    done = subprocess.run(cmd, check=False, timeout=300)
+    try:
+        done = subprocess.run(cmd, check=False, timeout=300)
+    finally:
+        conf.unlink(missing_ok=True)
     return out.read_bytes() if done.returncode == 0 else None
 
 
