@@ -1,4 +1,5 @@
 """The kinds of background job."""
 
 DETAIL = "detail"
-KINDS = (DETAIL,)
+FULLTEXT = "fulltext"
+KINDS = (DETAIL, FULLTEXT)

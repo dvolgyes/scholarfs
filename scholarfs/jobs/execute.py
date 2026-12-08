@@ -1,6 +1,7 @@
 """The dispatch of one background job by its kind."""
 
 from scholarfs.jobs.detail import detail
+from scholarfs.jobs.fulltext import fulltext
 from scholarfs.jobs import kinds
 from scholarfs.nodes.mount import Mount
 
@@ -19,5 +20,7 @@ def execute(mount: Mount, name: str) -> None:
     match kind:
         case kinds.DETAIL:
             detail(mount, key)
+        case kinds.FULLTEXT:
+            fulltext(mount, key)
         case _:
             raise ValueError(f"no job of kind {kind!r}")

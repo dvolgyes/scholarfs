@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -10,11 +12,14 @@ import httpx2
 import pytest
 
 from conftest import Fake
-from fs_test import POINT, A, B, label, slurp
+from documents_test import save
+from fs_test import POINT, A, B, label, names, slurp
 from scholarfs.fs.session import Session
 from scholarfs.jobs.execute import execute
 from scholarfs.jobs.planner import Planner
 from scholarfs.jobs.queue import ATTEMPTS, Queue
+from scholarfs.jobs.transcribe import RENDERER
+from scholarfs.jobs.wanted import wanted
 from scholarfs.net.api import Api
 from scholarfs.net.budget import Budget
 from scholarfs.net.gate import Gate
@@ -25,6 +30,15 @@ from scholarfs.settings.model import Settings
 from scholarfs.state.store import Store
 
 NEW = "9" * 40
+BODY = "Introduction\n\nWe study *things*."
+TEXT = {
+    "paperId": A,
+    "text": BODY,
+    "disclaimer": "Text extracted under CC BY 4.0.",
+    "pdfHash": "f" * 40,
+    "parser": "grobid",
+    "pageCount": 3,
+}
 NOW = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
 JOBS = "/.paperfs/jobs.json"
 
@@ -37,9 +51,22 @@ class Records:
         self.status = 200
         self.renamed: dict[str, str] = {}
         self.missing: set[str] = set()
+        self.documents: dict[str, dict[str, Any]] = {}
+        self.extra: dict[str, Any] = {}
+        self.texts: list[str] = []
+        self.text_status = 200
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
-        if not request.url.path.endswith("/batch"):
+        path = request.url.path
+        if path.endswith("/full-document"):
+            key = path.split("/")[-2]
+            self.texts.append(key)
+            if self.text_status != 200:
+                return httpx2.Response(self.text_status, json={"error": "down"})
+            if key not in self.documents:
+                return httpx2.Response(404, json={"error": "no text"})
+            return httpx2.Response(200, json=self.documents[key])
+        if not path.endswith("/batch"):
             return httpx2.Response(200, json={"recommendedPapers": []})
         ids = json.loads(request.content)["ids"]
         self.asked.append(ids)
@@ -55,6 +82,7 @@ class Records:
                 "authors": [{"authorId": "1", "name": "Ada Lovelace"}],
                 "year": 2024,
             }
+            | self.extra
             for i in ids
         ]
         return httpx2.Response(200, json=rows)
@@ -85,12 +113,19 @@ def shown(ops: Session) -> dict[str, list[dict[str, Any]]]:
     return found
 
 
-def outcome(ops: Session, key: str) -> tuple[str, str]:
-    assets = json.loads(ops.mount.layout.file(key, "-manifest.json").read_bytes())[
-        "assets"
-    ]
-    found = assets[f"{key}-metadata.json"]
+def assets(ops: Session, key: str) -> dict[str, dict[str, Any]]:
+    index = ops.mount.layout.file(key, "-manifest.json")
+    found: dict[str, dict[str, Any]] = json.loads(index.read_bytes())["assets"]
+    return found
+
+
+def outcome(ops: Session, key: str, name: str = "-metadata.json") -> tuple[str, str]:
+    found = assets(ops, key)[f"{key}{name}"]
     return found["state"], found["reason"]
+
+
+def pending(ops: Session) -> list[str]:
+    return [f"{r['job']}:{r['paper_id']}" for r in shown(ops)["pending"]]
 
 
 def drain(mount: Mount) -> None:
@@ -108,10 +143,9 @@ def test_a_positive_gesture_queues_the_metadata_of_the_paper(
     ops.mkdir(f"/collections/retrieval-negative-sample/{B}", 0o755)
     assert shown(ops)["pending"] == []
     ops.mkdir(f"/collections/retrieval/{A}", 0o755)
-    rows = shown(ops)["pending"]
-    assert [(r["job"], r["paper_id"]) for r in rows] == [("detail", A)]
+    assert pending(ops) == [f"detail:{A}", f"fulltext:{A}"]
     saved = json.loads((ops.mount.layout.jobs).read_bytes())
-    assert [r["paper_id"] for r in saved["jobs"]] == [A]
+    assert [r["paper_id"] for r in saved["jobs"]] == [A, A]
     assert records.asked == []
 
 
@@ -129,13 +163,14 @@ def test_the_metadata_job_saves_the_snapshots_once(
     )
     assert b"We study things." in layout.file(A, "-abstract.md").read_bytes()
     assert b"Lovelace" in layout.file(A, ".bib").read_bytes()
-    assets = json.loads(layout.file(A, "-manifest.json").read_bytes())["assets"]
-    assert set(assets) == {f"{A}-metadata.json", f"{A}-abstract.md", f"{A}.bib"}
+    names = {f"{A}-metadata.json", f"{A}-abstract.md", f"{A}.bib", f"{A}.pdf"}
+    assert set(assets(ops, A)) == names
+    assert outcome(ops, A, ".pdf")[0] == "unavailable"
     assert shown(ops) == {"pending": [], "running": [], "failed": []}
     assert json.loads(layout.jobs.read_bytes()) == {"jobs": []}
     ops.mkdir("/collections/other", 0o755)
     ops.mkdir(f"/collections/other/{A}", 0o755)
-    assert shown(ops)["pending"] == []
+    assert pending(ops) == [f"fulltext:{A}"]
 
 
 def test_a_failed_job_waits_longer_each_time_and_stops_after_its_attempts(
@@ -219,7 +254,7 @@ def test_a_record_under_another_id_retires_the_old_one(
     state = ops.mount.store.state
     assert state.canonical(A) == NEW
     assert state.label("retrieval", NEW) is not None
-    assert list(ops.mount.background.jobs.slots) == [f"detail:{NEW}"]
+    assert list(ops.mount.background.jobs.slots) == [f"detail:{NEW}", f"fulltext:{NEW}"]
     assert not ops.mount.layout.file(A, "-metadata.json").exists()
     assert "retrieval" in ops.mount.background.refresh.due
 
@@ -236,7 +271,7 @@ def test_an_unknown_paper_finishes_without_files(
     label(ops, A)
     ops.mkdir("/collections/other", 0o755)
     ops.mkdir(f"/collections/other/{A}", 0o755)
-    assert ops.mount.background.jobs.slots == {}
+    assert list(ops.mount.background.jobs.slots) == [f"fulltext:{A}"]
 
 
 def test_a_session_derives_the_jobs_and_runs_them_only_with_a_key(
@@ -253,8 +288,9 @@ def test_a_session_derives_the_jobs_and_runs_them_only_with_a_key(
             assert time.monotonic() < deadline
             time.sleep(0.01)
         assert records.asked == ran
+        assert records.texts == [A for _ in ran]
         assert [r["paper_id"] for r in shown(ops)["pending"]] == (
-            [] if background else [A]
+            [] if background else [A, A]
         )
         ops.destroy("/")
 
@@ -282,3 +318,100 @@ def test_a_filesystem_lookup_goes_before_queued_jobs(tmp_path: Path) -> None:
     assert len(order) > 1
     ops.mount.pdfs.close()
     ops.mount.store.close()
+
+
+def test_extracted_text_without_a_pdf_url_gives_markdown_and_no_pdf(
+    ops: Session, records: Records
+) -> None:
+    records.documents[A] = TEXT
+    ops.mount.resolver.find(A)
+    ops.mkdir("/collections/retrieval", 0o755)
+    ops.mkdir(f"/collections/retrieval/{A}", 0o755)
+    drain(ops.mount)
+    home = f"/papers/{A}"
+    listed = names(ops, home)
+    assert {f"{A}-content.md", "source"} <= set(listed)
+    assert f"{A}.pdf" not in listed
+    assert slurp(ops, f"{home}/{A}-content.md")[0] == BODY.encode() + b"\n"
+    saved = slurp(ops, f"{home}/source/{A}-full-document.json")[0]
+    assert json.loads(saved) == TEXT
+    found = assets(ops, A)
+    content = found[f"{A}-content.md"]
+    assert (content["origin"], content["renderer"]) == ("semantic-scholar", RENDERER)
+    assert content["input_sha256"] == hashlib.sha256(saved).hexdigest()
+    assert content["license"] == found[f"source/{A}-full-document.json"]["license"]
+    assert content["license"] == TEXT["disclaimer"]
+    assert outcome(ops, A, ".pdf")[0] == "unavailable"
+    assert ops.mount.background.jobs.slots == {}
+    assert wanted(ops.mount.layout, A) == []
+
+
+@pytest.mark.parametrize(("status", "state"), [(404, "unavailable"), (503, "failed")])
+def test_missing_text_is_unavailable_and_a_failure_is_tried_again(
+    ops: Session, records: Records, status: int, state: str
+) -> None:
+    if status != 404:
+        records.text_status = status
+    ops.mount.background.jobs.add([f"fulltext:{A}"])
+    drain(ops.mount)
+    assert assets(ops, A)[f"source/{A}-full-document.json"]["state"] == state
+    assert not ops.mount.layout.file(A, "-content.md").exists()
+    again = [f"fulltext:{A}"] if state == "failed" else []
+    assert wanted(ops.mount.layout, A) == [f"detail:{A}", *again]
+
+
+def test_the_reader_markdown_stays_selected_and_the_response_is_kept(
+    ops: Session, records: Records
+) -> None:
+    records.documents[A] = TEXT
+    ops.mount.resolver.find(A)
+    (ops.mount.layout.papers / A).mkdir(parents=True)
+    save(ops, f"/papers/{A}/{A}-content.md", b"# My notes\n")
+    final = ops.mount.layout.file(A, "-content.md")
+    ops.mount.background.jobs.add([f"fulltext:{A}"])
+    drain(ops.mount)
+    assert final.read_bytes() == b"# My notes\n"
+    assert assets(ops, A)[final.name]["origin"] == "user"
+    assert json.loads(ops.mount.layout.document(A).read_bytes()) == TEXT
+
+
+@pytest.mark.parametrize(
+    "change", [{"text": None}, {"text": " \n"}, {"disclaimer": 7}], ids=str
+)
+def test_a_response_without_text_fails_and_writes_nothing(
+    ops: Session, records: Records, change: dict[str, Any]
+) -> None:
+    records.documents[A] = TEXT | change
+    ops.mount.background.jobs.add([f"fulltext:{A}"])
+    drain(ops.mount)
+    (row,) = shown(ops)["failed"]
+    assert (row["attempts"], row["reason"]) == (
+        1,
+        "the full-document response has no text",
+    )
+    assert assets(ops, A)[f"source/{A}-full-document.json"]["state"] == "failed"
+    assert not ops.mount.layout.document(A).exists()
+    assert not ops.mount.layout.file(A, "-content.md").exists()
+
+
+def test_a_listed_pdf_source_leaves_the_pdf_unrecorded(
+    ops: Session, records: Records
+) -> None:
+    records.extra = {"openAccessPdf": {"url": "https://example.org/a.pdf"}}
+    ops.mount.background.jobs.add([f"detail:{A}"])
+    drain(ops.mount)
+    assert f"{A}.pdf" not in assets(ops, A)
+    assert f"{A}.pdf" in names(ops, f"/papers/{A}")
+
+
+def test_the_same_text_again_leaves_the_markdown_untouched(
+    ops: Session, records: Records
+) -> None:
+    records.documents[A] = TEXT
+    for _ in range(2):
+        ops.mount.background.jobs.add([f"fulltext:{A}"])
+        drain(ops.mount)
+        final = ops.mount.layout.file(A, "-content.md")
+        os.utime(final, ns=(1, 1))
+    assert final.stat().st_mtime_ns == 1
+    assert records.texts == [A, A]

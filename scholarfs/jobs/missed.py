@@ -1,27 +1,24 @@
-"""The manifest record of a metadata fetch that saved nothing."""
+"""The manifest record of a fetch that saved nothing."""
+
+from collections.abc import Mapping
+from pathlib import Path
 
 from scholarfs.nodes.mount import Mount
-from scholarfs.stamp import stamp
-from scholarfs.store.asset import Asset
 from scholarfs.store.note import note
-from scholarfs.store.save import SOURCE
 
 
-def missed(mount: Mount, key: str, state: str, reason: str) -> None:
-    """Record the outcome of a failed metadata fetch of ``key``.
+def missed(mount: Mount, key: str, path: Path, record: Mapping[str, object]) -> None:
+    """Record a failed fetch of ``path`` of ``key``, unless a last good file exists.
 
-    A last good snapshot keeps its record, as the PDF fetcher does.
+    A last good file keeps its record, as the PDF fetcher does.
 
     Args:
         mount: The mount.
         key: The canonical paper ID.
-        state: ``failed``, retried at a later mount, or ``unavailable``.
-        reason: Why nothing was saved.
+        path: The file, inside the directory of ``key``.
+        record: The failure record, from ``Asset.failure``.
     """
-    at = stamp(mount.store.clock())
-    asset = Asset("semantic-scholar", SOURCE + key, at, "application/json")
+    name = path.relative_to(mount.layout.papers / key).as_posix()
     with mount.locks[key]:
-        if not mount.layout.file(key, "-metadata.json").exists():
-            note(
-                mount.layout, key, f"{key}-metadata.json", asset.failure(state, reason)
-            )
+        if not path.exists():
+            note(mount.layout, key, name, record)

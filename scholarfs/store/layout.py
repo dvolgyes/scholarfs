@@ -48,6 +48,10 @@ class Layout:
         """Return ``papers/<key>/<key><suffix>``, such as ``-abstract.md``."""
         return self.papers / self.check(key) / f"{key}{suffix}"
 
+    def document(self, key: str) -> Path:
+        """Return ``papers/<key>/source/<key>-full-document.json``."""
+        return self.papers / self.check(key) / "source" / f"{key}-full-document.json"
+
     @staticmethod
     def check(key: str) -> str:
         """Return ``key`` when it is a canonical S2 paper ID.
