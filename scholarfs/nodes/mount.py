@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from scholarfs.fs.journal import Journal
+from scholarfs.pdf.fetcher import Fetcher
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
@@ -11,7 +12,7 @@ from scholarfs.store.layout import Layout
 
 
 @dataclass(frozen=True)
-class Mount:
+class Mount:  # pylint: disable=too-many-instance-attributes
     """The state and clients of one mount.
 
     :ivar store: The labels, aliases and history.
@@ -21,6 +22,7 @@ class Mount:
     :ivar settings: The settings in effect.
     :ivar point: The absolute mountpoint; link targets start with it.
     :ivar journal: The errors and warnings of this session.
+    :ivar pdfs: Saves remote-only PDFs at their first open.
     """
 
     store: Store
@@ -30,3 +32,4 @@ class Mount:
     settings: Settings
     point: str
     journal: Journal
+    pdfs: Fetcher

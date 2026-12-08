@@ -3,12 +3,12 @@
 from loguru import logger
 
 from scholarfs._vendor.mfusepy import FuseCapability, FuseConfigPointer, fuse_conn_info
-from scholarfs.fs.editor import Editor
+from scholarfs.fs.pdfs import Pdfs
 from scholarfs.state.sign import sign
 from scholarfs.store.sweep import sweep
 
 
-class Session(Editor):
+class Session(Pdfs):
     """Adds the start and the end of a mount to the callbacks."""
 
     def init_with_config(
@@ -32,11 +32,12 @@ class Session(Editor):
         sweep(self.mount.layout)
 
     def destroy(self, path: str) -> None:
-        """Discard the scratch files and release the library.
+        """Discard the scratch files, close the PDF connections and release the library.
 
         Args:
             path: Unused; always ``/``.
         """
         del path
         sweep(self.mount.layout)
+        self.mount.pdfs.close()
         self.mount.store.close()

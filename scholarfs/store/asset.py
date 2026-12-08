@@ -23,15 +23,37 @@ class Asset:
 
     def record(self, data: bytes) -> dict[str, object]:
         """Return the manifest record of ``data`` saved from this asset."""
+        return self.entry(len(data), hashlib.sha256(data).hexdigest())
+
+    def entry(self, size: int, digest: str) -> dict[str, object]:
+        """Return the manifest record of ``size`` bytes with SHA-256 ``digest``."""
         return {
             "origin": self.origin,
             "source": self.source,
             "acquired_at": self.at,
             "media_type": self.media,
-            "size_bytes": len(data),
-            "sha256": hashlib.sha256(data).hexdigest(),
+            "size_bytes": size,
+            "sha256": digest,
             "license": self.notice,
             "state": "ok",
             "reason": None,
             "attempted_at": self.at,
+        }
+
+    def failure(self, state: str, reason: str) -> dict[str, object]:
+        """Return the manifest record of an attempt that saved nothing.
+
+        Args:
+            state: ``failed``, retried later, or ``unavailable``, gone at the source.
+            reason: Why.
+
+        Returns:
+            The record; ``at`` is the attempt time.
+        """
+        return self.entry(0, "") | {
+            "acquired_at": None,
+            "size_bytes": None,
+            "sha256": None,
+            "state": state,
+            "reason": reason,
         }

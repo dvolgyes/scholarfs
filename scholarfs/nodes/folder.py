@@ -7,8 +7,9 @@ from pathlib import Path
 from scholarfs.nodes.blob import Blob
 from scholarfs.nodes.disk import Disk
 from scholarfs.nodes.link import Link
+from scholarfs.nodes.remote import Remote
 
-type Child = Folder | Blob | Disk | Link
+type Child = Folder | Blob | Disk | Link | Remote
 
 
 @dataclass(frozen=True)

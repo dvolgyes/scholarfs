@@ -1,6 +1,5 @@
 """The managed snapshots of one paper (D6)."""
 
-import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -8,6 +7,7 @@ from scholarfs.disk.dump import dump
 from scholarfs.disk.replace import replace
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
+from scholarfs.store.manifest import manifest as load
 from scholarfs.store.snapshots import snapshots
 
 SOURCE = "https://api.semanticscholar.org/graph/v1/paper/"
@@ -31,11 +31,7 @@ def save(layout: Layout, record: Mapping[str, Any], *, at: str) -> list[str]:
     key = Layout.check(record["paperId"])
     files = snapshots(record)
     index = layout.file(key, "-manifest.json")
-    manifest: dict[str, Any] = (
-        json.loads(index.read_bytes())
-        if index.exists()
-        else {"paper_id": key, "assets": {}}
-    )
+    manifest = load(layout, key)
     written = []
     for suffix, (data, media) in files.items():
         path = layout.file(key, suffix)

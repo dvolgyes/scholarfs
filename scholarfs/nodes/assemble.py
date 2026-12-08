@@ -6,6 +6,8 @@ from pathlib import Path
 from scholarfs.fs.journal import Journal
 from scholarfs.net.api import Api
 from scholarfs.nodes.mount import Mount
+from scholarfs.pdf.fetcher import Fetcher
+from scholarfs.pdf.guarded import Guarded
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.fetch import fetch
 from scholarfs.search.searches import Searches
@@ -40,4 +42,5 @@ def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Moun
         settings,
         str(point.absolute()),
         Journal(),
+        Fetcher(settings.net, Guarded()),
     )

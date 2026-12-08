@@ -14,6 +14,22 @@ import pytest
 from scholarfs.commands.credential import ENV
 from scholarfs.state.failure import LibraryError
 from scholarfs.state.store import Store
+import dataclasses
+from ipaddress import IPv4Address
+import httpx2
+from scholarfs._vendor.mfusepy import fuse_invalidate_path
+from scholarfs.commands.options import options
+from scholarfs.fs.bridge import Bridge
+from scholarfs.fs.session import Session
+from scholarfs.net.api import Api
+from scholarfs.net.budget import Budget
+from scholarfs.net.gate import Gate
+from scholarfs.nodes.assemble import assemble
+from scholarfs.pdf.fetcher import Fetcher
+from scholarfs.pdf.guarded import Guarded
+from scholarfs.s2.connect import BASE
+from scholarfs.settings.model import Settings
+from scholarfs.store.layout import Layout
 
 pytestmark = pytest.mark.skipif(
     not (shutil.which("fusermount3") and os.access("/dev/fuse", os.R_OK | os.W_OK)),
@@ -98,3 +114,58 @@ def test_a_detached_mount_holds_the_library_in_its_daemon(
     assert not free(data)
     subprocess.run(["fusermount3", "-u", point], check=True)
     until(lambda: free(data), what="the lock release")
+
+
+def harness(data: str, point: str, key: str, url: str) -> None:
+    """Mount ``data`` at ``point`` with one paper whose PDF is at ``url``."""
+    store = Store(Path(data))
+    path = Layout(store.root).stub(key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"paperId": key, "openAccessPdf": {"url": url}}))
+    refuse = httpx2.MockTransport(lambda _: httpx2.Response(503))
+    api = Api(BASE, httpx2.Client(transport=refuse), Gate(Budget(slots=1)))
+    settings = Settings()
+    mount = assemble(store, api, settings, point=Path(point))
+    mount.pdfs.close()
+    fetcher = Fetcher(
+        settings.net, Guarded(allowed=lambda ip: ip == IPv4Address("127.0.0.1"))
+    )
+    ops = Session(
+        dataclasses.replace(mount, pdfs=fetcher),
+        owner=(os.getuid(), os.getgid()),
+        mtime=time.time_ns(),
+        invalidate=fuse_invalidate_path,
+    )
+    Bridge(ops, point, **options(settings.kernel, foreground=True))
+
+
+def test_the_first_open_of_a_remote_pdf_saves_it_and_fstat_sees_its_size(
+    places: tuple[Path, Path],
+) -> None:
+    from pdf_test import PDF, Server
+
+    data, point = places
+    key = "d" * 40
+    server = Server("127.0.0.1")
+    server.routes["/a.pdf"] = (200, {}, PDF)
+    cmd = [sys.executable, __file__, data, point, key, server.url("/a.pdf")]
+    proc = subprocess.Popen(cmd, text=True, stderr=subprocess.PIPE)
+    try:
+        until(lambda: os.path.ismount(point), what="the mount")
+        pdf = point / "papers" / key / f"{key}.pdf"
+        assert pdf.stat().st_size == 0
+        assert server.seen == []
+        with pdf.open("rb") as file:
+            assert os.fstat(file.fileno()).st_size == len(PDF)
+            assert file.read() == PDF
+        assert pdf.stat().st_size == len(PDF)
+        assert len(server.seen) == 1
+        assert (data / "papers" / key / f"{key}.pdf").read_bytes() == PDF
+    finally:
+        subprocess.run(["fusermount3", "-u", point], check=False)
+        proc.wait(timeout=30)
+        server.close()
+
+
+if __name__ == "__main__":
+    harness(*sys.argv[1:5])

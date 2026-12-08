@@ -8,6 +8,7 @@ from scholarfs.nodes.disk import Disk
 from scholarfs.nodes.folder import Folder
 from scholarfs.nodes.link import Link
 from scholarfs.nodes.node import Node
+from scholarfs.nodes.remote import Remote
 
 BLOCK = 128 * 1024
 
@@ -44,6 +45,8 @@ def stat(node: Node, path: str, owner: tuple[int, int], mtime: int) -> dict[str,
                 2,
             )
             mtime = found.st_mtime_ns
+        case Remote(home=home):
+            mode, size, links = S_IFREG | 0o444, 0, 2
     return {
         "st_mode": mode,
         "st_ino": ino(home or path),

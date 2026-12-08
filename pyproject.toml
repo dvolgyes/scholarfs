@@ -9,6 +9,7 @@ license-files = ["LICENSE", "scholarfs/_vendor/LICENSE.mfusepy"]
 authors = [{ name = "David Völgyes", email = "dvolgyes@deepconv.ai" }]
 dependencies = [
   "click>=8.5.1",
+  "httpcore2>=2.18.1",
   "httpx2>=2.18.1",
   "loguru>=0.8.0",
   "tqdm>=4.70.1",
