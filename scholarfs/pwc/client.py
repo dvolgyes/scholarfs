@@ -8,6 +8,7 @@ from errno import EIO, ENOENT, ENOTSUP
 from typing import Any
 
 from scholarfs.net.api import Api
+from scholarfs.net.shelf import Shelf
 from scholarfs.pwc.failure import PwcError
 from scholarfs.pwc.protocol import SCHEMA, VERSION
 from scholarfs.pwc.rpc import rpc
@@ -21,28 +22,34 @@ class Client:
 
     ``server/discover`` and ``tools/list`` run once and stay valid for the
     ``ttlMs`` of the server; a tool that the list lacks is ``unsupported``.
+    With a shelf, a tool result is kept there and answers the same call
+    again without discovery; an error is never kept.
 
     :ivar api: The PwC requests and their budget.
     :ivar lock: Serializes discovery.
     :ivar catalog: The advertised tools by name; ``None`` before discovery.
     :ivar expires: The monotonic time at which discovery runs again.
+    :ivar shelf: The kept tool results, or ``None`` to keep none.
     """
 
     api: Api
     lock: threading.Lock
     catalog: dict[str, dict[str, Any]] | None
     expires: float
+    shelf: Shelf | None
 
-    def __init__(self, api: Api) -> None:
+    def __init__(self, api: Api, *, shelf: Shelf | None = None) -> None:
         """Create a client that has not discovered the server.
 
         Args:
             api: The PwC requests and their budget.
+            shelf: The kept tool results, or ``None`` to keep none.
         """
         self.api = api
         self.lock = threading.Lock()
         self.catalog = None
         self.expires = 0.0
+        self.shelf = shelf
 
     def tools(self, *, urgent: bool = True) -> Mapping[str, dict[str, Any]]:
         """Return the advertised tools, discovered again when stale.
@@ -100,6 +107,9 @@ class Client:
                 result of another schema; ``ENOENT`` for a record that the
                 catalog does not hold.
         """
+        parts = ["pwc", tool, arguments]
+        if self.shelf is not None and (kept := self.shelf.get(parts)) is not None:
+            return kept
         detail: dict[str, object] = {"stage": "call", "method": "tools/call"}
         detail |= {"tool": tool, "page": arguments.get("page")}
         if not self.supports(tool, urgent=urgent):
@@ -127,4 +137,6 @@ class Client:
                 data = json.loads(texts[0])
         if not isinstance(data, dict) or data.get("schema_version", SCHEMA) != SCHEMA:
             raise PwcError(EIO, f"{tool}: no result of schema {SCHEMA}", detail)
+        if self.shelf is not None:
+            self.shelf.put(parts, data)
         return data

@@ -12,6 +12,7 @@ from scholarfs.fs.bridge import Bridge
 from scholarfs.fs.session import Session
 from scholarfs.hf.connect import connect as hubconnect
 from scholarfs.net.policy import Policy
+from scholarfs.net.shelves import shelves
 from scholarfs.nodes.assemble import assemble
 from scholarfs.pwc.connect import connect as mcp
 from scholarfs.s2.connect import connect
@@ -21,6 +22,9 @@ from scholarfs.state.store import Store
 
 def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> None:
     """Mount the library of ``store`` at ``point`` until it is unmounted.
+
+    S2 answers and PwC tool results are kept for ``s2_cache_ttl`` and
+    ``pwc_cache_ttl``; Hugging Face answers are not.
 
     Args:
         store: The locked and recovered library.
@@ -33,7 +37,8 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
     """
     settings = Settings()
     policy = Policy(timeout=settings.net.request_timeout)
-    api = connect(key, policy=policy)
+    s2, pwc = shelves(store.root, settings.cache)
+    api = connect(key, policy=policy, shelf=s2)
     ops = Session(
         assemble(
             store,
@@ -41,7 +46,7 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
             settings,
             point=point,
             background=key is not None,
-            pwc=mcp(policy=policy),
+            pwc=mcp(policy=policy, shelf=pwc),
             hub=hubconnect(policy=policy),
         ),
         owner=(os.getuid(), os.getgid()),

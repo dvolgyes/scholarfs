@@ -15,9 +15,11 @@ from scholarfs.net.gate import Gate
 from scholarfs.net.policy import Policy
 from scholarfs.net.read import read
 from scholarfs.net.reply import Reply
+from scholarfs.net.shelf import Shelf
 
 ANSWERS = frozenset({200, 400, 404})
 REFUSALS = frozenset({401, 403})
+KEPT = frozenset({200, 404})
 
 
 class Api:
@@ -26,13 +28,17 @@ class Api:
     A 2xx, 400 or 404 answer is a ``Reply``. 429, 5xx and transport errors
     are retried after ``Retry-After`` or a jittered backoff. 401 and 403
     give ``EACCES``; anything else gives ``EIO``. A log line carries the
-    method and path only: never a header or a query value.
+    method and path only: never a header or a query value. With a shelf,
+    a 200 or 404 answer is kept there and answers the same request again;
+    its key holds the method, URL, body and reply kind, never a header.
 
     :ivar base: The URL that request paths extend.
     :ivar client: The HTTP client; it carries the provider's headers.
     :ivar gate: The provider's scheduler.
     :ivar policy: The bounds of one request.
-    :ivar stats: Counts of requests, status classes, errors and bytes.
+    :ivar stats: Counts of requests, status classes, errors, bytes and
+        answers from the shelf.
+    :ivar shelf: The kept answers, or ``None`` to keep none.
     """
 
     base: str
@@ -40,9 +46,16 @@ class Api:
     gate: Gate
     policy: Policy
     stats: Counter[str]
+    shelf: Shelf | None
 
     def __init__(
-        self, base: str, client: httpx2.Client, gate: Gate, *, policy: Policy = Policy()
+        self,
+        base: str,
+        client: httpx2.Client,
+        gate: Gate,
+        *,
+        policy: Policy = Policy(),
+        shelf: Shelf | None = None,
     ) -> None:
         """Bind a provider's address, client and scheduler.
 
@@ -51,12 +64,14 @@ class Api:
             client: The HTTP client; it must not follow redirects.
             gate: The provider's scheduler.
             policy: The bounds of one request.
+            shelf: The kept answers, or ``None`` to keep none.
         """
         self.base = base
         self.client = client
         self.gate = gate
         self.policy = policy
         self.stats = Counter()
+        self.shelf = shelf
 
     def call(
         self,
@@ -90,16 +105,40 @@ class Api:
         request = self.client.build_request(
             method, self.base + path, params=params, json=body, headers=headers
         )
+        parts = [method, str(request.url), body, text]
+        if kept := self.kept(parts):
+            return kept
         deadline = self.gate.clock() + self.policy.timeout if urgent else None
         for attempt in range(1, self.policy.attempts + 1):
             with self.gate.slot(urgent=urgent, deadline=deadline):
                 outcome = self.send(request, attempt, text=text)
             if isinstance(outcome, Reply):
+                self.keep(parts, outcome)
                 return outcome
             if deadline is not None and self.gate.clock() + outcome > deadline:
                 break
             self.gate.hold(outcome)
         raise FsError(EIO, f"{method} {path}: no answer after retries")
+
+    def kept(self, parts: list[object]) -> Reply | None:
+        """Return the kept answer to the request that ``parts`` describe."""
+        if self.shelf is None:
+            return None
+        match self.shelf.get(parts):
+            case {
+                "status": 200 | 404 as status,
+                "data": data,
+                "more": str() | None as more,
+            }:
+                self.stats["cached"] += 1
+                return Reply(status, data, more)
+        return None
+
+    def keep(self, parts: list[object], reply: Reply) -> None:
+        """Keep ``reply`` for the request that ``parts`` describe, when it may be kept."""
+        if self.shelf is not None and reply.status in KEPT:
+            value = {"status": reply.status, "data": reply.data, "more": reply.more}
+            self.shelf.put(parts, value)
 
     def send(
         self, request: httpx2.Request, attempt: int, *, text: bool = False

@@ -7,6 +7,7 @@ from scholarfs.net.api import Api
 from scholarfs.net.budget import Budget
 from scholarfs.net.gate import Gate
 from scholarfs.net.policy import Policy
+from scholarfs.net.shelf import Shelf
 
 BASE = "https://api.semanticscholar.org"
 BUDGET = Budget(interval=1.0, slots=1)
@@ -17,6 +18,7 @@ def connect(
     *,
     policy: Policy = Policy(),
     transport: httpx2.BaseTransport | None = None,
+    shelf: Shelf | None = None,
 ) -> Api:
     """Return the client for the Graph and Recommendations APIs.
 
@@ -27,6 +29,7 @@ def connect(
         key: The API key, or ``None`` for the shared anonymous pool.
         policy: The bounds of one request.
         transport: A replacement transport, for recorded responses.
+        shelf: The kept answers, or ``None`` to keep none.
 
     Returns:
         The client.
@@ -38,4 +41,4 @@ def connect(
         follow_redirects=False,
         transport=transport,
     )
-    return Api(BASE, client, Gate(BUDGET), policy=policy)
+    return Api(BASE, client, Gate(BUDGET), policy=policy, shelf=shelf)
