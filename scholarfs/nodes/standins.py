@@ -3,6 +3,8 @@
 from collections.abc import Container
 
 from scholarfs.graph.cited import cited
+from scholarfs.graph.paged import paged
+from scholarfs.graph.views import REFERENCES
 from scholarfs.nodes.blob import Blob
 from scholarfs.nodes.fetchable import fetchable
 from scholarfs.nodes.mount import Mount
@@ -17,8 +19,10 @@ def standins(
     """Return a stand-in for each generated file of ``key`` that is not stored.
 
     A snapshot is generated from the stub with the bytes that ``save``
-    would write, and ``<id>-references.bib`` from the saved pages of
-    references. A PDF is listed from its URL as ``pdf_fetch`` allows.
+    would write. ``<id>-references.bib`` is listed once a page of
+    references is saved and built at ``open``, since it reads the record
+    of every cited paper. A PDF is listed from its URL as ``pdf_fetch``
+    allows.
 
     Args:
         mount: The mount.
@@ -31,8 +35,8 @@ def standins(
     home = f"/papers/{key}/"
     found: dict[str, Blob | Remote] = {}
     bib = key + "-references.bib"
-    if bib not in stored and (listed := cited(mount.layout, key)) is not None:
-        found[bib] = Blob(listed, home + bib)
+    if bib not in stored and paged(mount.layout, key, REFERENCES):
+        found[bib] = Blob(home=home + bib, make=lambda: cited(mount.layout, key) or b"")
     if record := known(mount.layout, key):
         for suffix, (data, _) in snapshots(record).items():
             if key + suffix not in stored:

@@ -225,3 +225,10 @@ def test_warm_pdf_reads_run_at_local_speed(report: dict[str, Any]) -> None:
     for ref, run in report["sequential"]["warm_pdf"].items():
         size = report["sequential"]["pdf"][ref]["bytes"]
         assert size / run["mount"] > 50e6, (ref, run)
+
+
+def test_concurrent_small_reads_are_not_slower_than_serial_ones(
+    report: dict[str, Any],
+) -> None:
+    one, eight = report["sequential"]["small_reads"]
+    assert eight["wall"] < 1.5 * one["wall"], (one, eight)

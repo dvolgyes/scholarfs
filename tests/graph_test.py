@@ -279,6 +279,15 @@ def test_an_empty_confirmed_list_is_complete(ops: Session, small: World) -> None
     assert f"references:{A}" not in wanted(ops.mount.layout, A)
 
 
+def test_the_generated_bibliography_is_built_at_open_not_at_stat(
+    ops: Session, small: World
+) -> None:
+    assert BIB.rsplit("/", 1)[1] not in names(ops, f"/papers/{A}")
+    assert len(papers(ops, REFS)) == 2
+    assert ops.getattr(BIB, None)["st_size"] == 0
+    assert sorted(cited(slurp(ops, BIB)[0])) == small.graph.ids()[:2]
+
+
 def test_references_that_s2_lacks_are_unavailable_and_not_wanted(
     ops: Session, small: World
 ) -> None:
