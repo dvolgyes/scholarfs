@@ -5,8 +5,10 @@ from pathlib import Path
 
 from scholarfs.fs.journal import Journal
 from scholarfs.net.api import Api
+from scholarfs.nodes.equip import equip
 from scholarfs.nodes.mount import Mount
 from scholarfs.pdf.fetcher import Fetcher
+from scholarfs.pwc.client import Client
 from scholarfs.pdf.guarded import Guarded
 from scholarfs.jobs.background import Background
 from scholarfs.jobs.planner import Planner
@@ -27,6 +29,7 @@ def assemble(
     *,
     point: Path,
     background: bool = False,  # prr: noqa: PRR026
+    pwc: Client | None = None,
 ) -> Mount:
     """Return the mount state of the library that ``store`` holds.
 
@@ -36,6 +39,7 @@ def assemble(
         settings: The settings in effect.
         point: The mountpoint; made absolute.
         background: Whether background requests run; they need an API key.
+        pwc: The Papers with Code client; ``None`` leaves its root out.
 
     Returns:
         The mount state.
@@ -49,7 +53,6 @@ def assemble(
     )
     return Mount(
         store,
-        layout,
         Resolver(api, layout, store),
         searches,
         settings,
@@ -61,4 +64,5 @@ def assemble(
             Planner(settings.recs.recommendation_debounce, active=background),
             Queue(layout.jobs, Planner(0.0, active=background), store.clock),
         ),
+        None if pwc is None else equip(layout, pwc, settings),
     )

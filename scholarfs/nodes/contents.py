@@ -10,6 +10,7 @@ from scholarfs.nodes.listing import listing
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.relation import relation
 from scholarfs.nodes.staging import staging
+from scholarfs.nodes.twin import twin
 from scholarfs.store.staged import staged
 
 GRAPH = ("references", "cited-by", "authors")
@@ -21,7 +22,8 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
 
     Files, scratch files and ``attachments/`` are the same in both. In an
     entry directory, the relationship directories, ``versions`` and
-    ``source`` are links to the canonical ones.
+    ``source`` are links to the canonical ones. A matched paper has a
+    ``paperswithcode`` link.
 
     Args:
         mount: The mount.
@@ -52,4 +54,4 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
             found[name] = Folder(
                 partial(listing, base / name, f"{home}/{name}", writable=False)
             )
-    return found
+    return found | twin(mount, key)

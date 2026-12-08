@@ -1,9 +1,10 @@
 """The read-only Papers with Code client over MCP (D13)."""
 
+import contextlib
 import json
 import threading
 from collections.abc import Mapping
-from errno import EIO, ENOTSUP
+from errno import EIO, ENOENT, ENOTSUP
 from typing import Any
 
 from scholarfs.net.api import Api
@@ -96,7 +97,8 @@ class Client:
         Raises:
             PwcError: ``ENOTSUP`` for a tool that the server lacks or a
                 result that asks for input; ``EIO`` for a tool error or a
-                result of another schema.
+                result of another schema; ``ENOENT`` for a record that the
+                catalog does not hold.
         """
         detail: dict[str, object] = {"stage": "call", "method": "tools/call"}
         detail |= {"tool": tool, "page": arguments.get("page")}
@@ -116,10 +118,13 @@ class Client:
             if c.get("type") == "text"
         ]
         if result.get("isError"):
-            raise PwcError(EIO, f"{tool}: {' '.join(texts)[:500]}", detail)
+            text = " ".join(texts)
+            code = ENOENT if "not_found:" in text else EIO
+            raise PwcError(code, f"{tool}: {text[:500]}", detail)
         data = result.get("structuredContent")
         if data is None and texts:
-            data = json.loads(texts[0])
+            with contextlib.suppress(ValueError):
+                data = json.loads(texts[0])
         if not isinstance(data, dict) or data.get("schema_version", SCHEMA) != SCHEMA:
             raise PwcError(EIO, f"{tool}: no result of schema {SCHEMA}", detail)
         return data

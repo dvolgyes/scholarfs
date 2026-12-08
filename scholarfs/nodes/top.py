@@ -6,20 +6,25 @@ from scholarfs.nodes.control import control
 from scholarfs.nodes.folder import Folder
 from scholarfs.nodes.guide import guide
 from scholarfs.nodes.mount import Mount
+from scholarfs.nodes.pwcroot import pwcroot
 from scholarfs.nodes.queries import queries
 from scholarfs.search.query import ROOTS
 
 
 def top(mount: Mount) -> Folder:
-    """Return the root directory."""
+    """Return the root directory; the provider roots need providers."""
+    catalogs = {} if mount.providers is None else {"paperswithcode.co": pwcroot(mount)}
     return Folder(
-        lambda: {
-            "llms.txt": Blob(guide(mount.settings).encode()),
-            ".paperfs": control(mount),
-            "papers": Folder(),
-            "paperid": Folder(),
-            "authors": Folder(),
-            "collections": collections(mount),
-            **{root: queries(mount, root) for root in ROOTS},
-        }
+        lambda: (
+            catalogs
+            | {
+                "llms.txt": Blob(guide(mount.settings).encode()),
+                ".paperfs": control(mount),
+                "papers": Folder(),
+                "paperid": Folder(),
+                "authors": Folder(),
+                "collections": collections(mount),
+                **{root: queries(mount, root) for root in ROOTS},
+            }
+        )
     )

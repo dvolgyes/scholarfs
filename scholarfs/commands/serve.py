@@ -12,6 +12,7 @@ from scholarfs.fs.bridge import Bridge
 from scholarfs.fs.session import Session
 from scholarfs.net.policy import Policy
 from scholarfs.nodes.assemble import assemble
+from scholarfs.pwc.connect import connect as mcp
 from scholarfs.s2.connect import connect
 from scholarfs.settings.model import Settings
 from scholarfs.state.store import Store
@@ -30,9 +31,13 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
         click.ClickException: When libfuse refuses the mount.
     """
     settings = Settings()
-    api = connect(key, policy=Policy(timeout=settings.net.request_timeout))
+    policy = Policy(timeout=settings.net.request_timeout)
+    api = connect(key, policy=policy)
+    pwc = mcp(policy=policy)
     ops = Session(
-        assemble(store, api, settings, point=point, background=key is not None),
+        assemble(
+            store, api, settings, point=point, background=key is not None, pwc=pwc
+        ),
         owner=(os.getuid(), os.getgid()),
         mtime=time.time_ns(),
         invalidate=fuse_invalidate_path,

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from scholarfs.fs.journal import Journal
 from scholarfs.pdf.fetcher import Fetcher
 from scholarfs.jobs.background import Background
+from scholarfs.nodes.providers import Providers
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
@@ -18,7 +19,6 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     """The state and clients of one mount.
 
     :ivar store: The labels, aliases and history.
-    :ivar layout: The paths under ``data/``.
     :ivar resolver: Turns references into canonical paper IDs; holds the S2 client.
     :ivar searches: The query snapshots of this session.
     :ivar settings: The settings in effect.
@@ -27,10 +27,10 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     :ivar pdfs: Saves remote-only PDFs at their first open.
     :ivar locks: Serialize the updates of each paper.
     :ivar background: The recommendation refreshes and the job queue.
+    :ivar providers: The catalog providers; ``None`` mounts S2 alone.
     """
 
     store: Store
-    layout: Layout
     resolver: Resolver
     searches: Searches
     settings: Settings
@@ -39,3 +39,9 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     pdfs: Fetcher
     locks: Locks
     background: Background
+    providers: Providers | None = None
+
+    @property
+    def layout(self) -> Layout:
+        """The paths under ``data/``; the resolver holds them."""
+        return self.resolver.layout
