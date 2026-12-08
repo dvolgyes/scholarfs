@@ -1,14 +1,15 @@
 [project]
 name = "scholarfs"
 version = "0.1.0"
-description = "Add your description here"
+description = "Paper collections from Semantic Scholar and Papers with Code as a FUSE filesystem"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "BSD-3-Clause"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "scholarfs/_vendor/LICENSE.mfusepy"]
 authors = [{ name = "David Völgyes", email = "dvolgyes@deepconv.ai" }]
 dependencies = [
   "click>=8.5.1",
+  "httpx2>=2.18.1",
   "loguru>=0.8.0",
   "tqdm>=4.70.1",
 ]
@@ -27,6 +28,28 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.coverage.run]
+omit = ["scholarfs/_vendor/*"]
+
+[tool.deptry]
+exclude = ["venv", "\\.venv", "\\.direnv", "tests", "\\.git", "setup\\.py", "scholarfs/_vendor"]
+
+[tool.mypy]
+exclude = ["scholarfs/_vendor/"]
+
+[tool.pydoclint]
+style = "google"
+allow-init-docstring = true
+check-class-attributes = false
+arg-type-hints-in-docstring = false
+check-return-types = false
+
+[tool.pylint.main]
+ignore-paths = ["scholarfs/_vendor"]
+
+[tool.ty.src]
+exclude = ["scholarfs/_vendor"]
 
 [tool.uv.build-backend]
 module-name = "scholarfs"
