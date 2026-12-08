@@ -241,9 +241,8 @@ def test_a_task_directory_has_its_metadata_relations_and_feeds(
     ops: Session, world: World
 ) -> None:
     shown = names(ops, TASK)
-    assert {"metadata.json", "description.md", "parents", "children", *FEEDS} == set(
-        shown
-    )
+    fixed = {"metadata.json", "description.md", "parents", "children", "datasets"}
+    assert fixed | set(FEEDS) == set(shown)
     assert read(ops, f"{TASK}/metadata.json")["task"]["paper_count"] == 3543
     assert slurp(ops, f"{TASK}/description.md")[0].startswith(b"# Image Classification")
     child = names(ops, f"{TASK}/children")[0]

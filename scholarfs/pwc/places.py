@@ -95,3 +95,20 @@ class Places:
         if kind not in KINDS or name not in FEEDS or not 0 < number < 10_000:
             raise ValueError(f"not a PwC feed page: {kind}/{scope}/{name}/{number}")
         return self.root / "feeds" / kind / scope / name / f"{number:04d}.json"
+
+    def board(self, task: str, dataset: str) -> Path:
+        """Return the cached leaderboard pages of ``dataset`` under ``task``.
+
+        Args:
+            task: The task catalog ID.
+            dataset: The dataset catalog ID.
+
+        Returns:
+            ``leaderboards/<task>/<dataset>/benchmark.json``.
+
+        Raises:
+            ValueError: When an ID is not well formed.
+        """
+        if not (PWC_ID.fullmatch(task) and PWC_ID.fullmatch(dataset)):
+            raise ValueError(f"not a PwC leaderboard: {task}/{dataset}")
+        return self.root / "leaderboards" / task / dataset / "benchmark.json"

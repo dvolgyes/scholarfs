@@ -126,3 +126,34 @@ def test_a_root_feed_and_the_trending_status(point: Path) -> None:
     )
     assert trend["coverage"] == "unavailable"
     assert "list_papers" in trend["advertised_tools"]
+
+
+def test_a_task_dataset_board_ranks_results_with_paper_and_code(point: Path) -> None:
+    sets = point / "paperswithcode.co" / "tasks" / "image-classification" / "datasets"
+    assert "imagenet-zero-shot" in os.listdir(sets)
+    dataset = sets / "imagenet-zero-shot"
+    metadata = json.loads((dataset / "metadata.json").read_text())
+    assert metadata["benchmark"]["slug"] == "imagenet-zero-shot"
+    assert metadata["task"]["slug"] == "image-classification"
+    board = dataset / "metrics" / "accuracy"
+    ranking = json.loads((board / "ranking.json").read_text())
+    assert ranking["direction"] == "higher"
+    assert ranking["direction_source"] == "mcp_name_heuristic"
+    assert ranking["ids"]
+    first = sorted(n for n in os.listdir(board) if n[0].isdigit())[0]
+    assert first.startswith(f"00000001 - {ranking['ids'][0]} - ")
+    result = json.loads((board / first / "result.json").read_text())
+    assert result["rank"] == 1
+    assert result["score"] == max(
+        r
+        for r in (
+            json.loads((board / n / "result.json").read_text())["score"]
+            for n in os.listdir(board)
+            if n[0].isdigit()
+        )
+    )
+    target = os.readlink(board / first / "paper")
+    assert target.startswith(str(point / "paperswithcode.co" / "papers") + "/")
+    assert (board / first / "code.md").read_text().startswith("# Code: ")
+    table = (board / "leaderboard.md").read_text()
+    assert "| Rank | Model / harness | Score | Paper | Code |" in table
