@@ -25,4 +25,11 @@ def hfrecord(mount: Mount, base: str) -> Snapshot:
     hub = hubbed(mount)
     where = f"/{HOST}/papers/{encoded(base)}"
     fetch = partial(paper, hub.api, base)
-    return snap(mount, hub.paper(base) / "paper.json", fetch, where=where, host=HOST)
+    return snap(
+        mount,
+        hub.paper(base) / "paper.json",
+        fetch,
+        where=where,
+        ttl=mount.settings.cache.detail_cache_ttl,
+        host=HOST,
+    )

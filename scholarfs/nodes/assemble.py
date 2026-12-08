@@ -17,6 +17,7 @@ from scholarfs.pdf.fetcher import Fetcher
 from scholarfs.pdf.guarded import Guarded
 from scholarfs.pwc.client import Client
 from scholarfs.refs.resolver import Resolver
+from scholarfs.search.ages import Ages
 from scholarfs.search.fetch import fetch
 from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
@@ -57,7 +58,8 @@ def assemble(
     searches = Searches(
         partial(fetch, api, layout),
         size=settings.limits.max_query_dirs,
-        ttl=settings.net.failure_ttl,
+        ages=Ages(settings.net.failure_ttl, settings.cache.list_cache_ttl),
+        clock=store.clock,
     )
     return Mount(
         store,
@@ -75,7 +77,7 @@ def assemble(
             searches,
             Memo(
                 settings.cache.node_cache_bytes,
-                settings.cache.node_cache_ttl,
+                settings.cache.list_cache_ttl,
                 timer=lambda: store.clock().timestamp(),
             ),
         ),

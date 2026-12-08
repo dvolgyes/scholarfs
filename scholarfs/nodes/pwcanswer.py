@@ -27,4 +27,10 @@ def pwcanswer(
     own = equipped(mount)
     path = own.places.paper(key) / f"{name}.json"
     fetch = partial(own.pwc.call, tool, arguments)
-    return snap(mount, path, fetch, where=f"/paperswithcode.co/papers/{key}/{name}")
+    return snap(
+        mount,
+        path,
+        fetch,
+        where=f"/paperswithcode.co/papers/{key}/{name}",
+        ttl=mount.settings.cache.list_cache_ttl,
+    )

@@ -12,9 +12,10 @@ from scholarfs.pwc.snapshot import Snapshot
 
 
 def pwcbench(mount: Mount, task: str, dataset: str, where: str) -> Snapshot:
-    """Return every page of ``get_benchmark`` for ``dataset``, fetched once per UTC day.
+    """Return every page of ``get_benchmark`` for ``dataset``.
 
-    A partial generation is fetched again after ``failure_ttl``.
+    The pages are fetched again after ``list_cache_ttl`` or on a later UTC
+    date; a partial generation is fetched again after ``failure_ttl``.
 
     Args:
         mount: The mount.
@@ -30,7 +31,9 @@ def pwcbench(mount: Mount, task: str, dataset: str, where: str) -> Snapshot:
     old = saved(path)
     partial_ttl = mount.settings.net.failure_ttl
     ttl = (
-        partial_ttl if old and old.data.get("coverage") != "complete" else midnight(now)
+        partial_ttl
+        if old and old.data.get("coverage") != "complete"
+        else min(midnight(now), mount.settings.cache.list_cache_ttl)
     )
     fetch = partial(benched, own.pwc, dataset, path, clock=mount.store.clock)
     return snap(mount, path, fetch, where=where, ttl=ttl)

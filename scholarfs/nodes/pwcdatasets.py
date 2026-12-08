@@ -31,7 +31,11 @@ def pwcdatasets(mount: Mount, slug: str, entity: dict[str, Any]) -> dict[str, Fo
     arguments = dict(FILTERS) | {"task": task}
     fetch = partial(pages, own.pwc, "list_benchmarks", arguments, "items")
     listing = snap(
-        mount, own.places.entity("tasks", slug) / "datasets.json", fetch, where=where
+        mount,
+        own.places.entity("tasks", slug) / "datasets.json",
+        fetch,
+        where=where,
+        ttl=mount.settings.cache.list_cache_ttl,
     )
     return {
         name: Folder(

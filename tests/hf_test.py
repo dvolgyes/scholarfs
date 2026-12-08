@@ -307,7 +307,7 @@ def test_an_old_listing_is_kept_stale_when_its_refresh_fails(
     ops: Session, world: Worlds
 ) -> None:
     read(ops, f"{FILE}-models.json")
-    world.now += timedelta(seconds=ops.mount.settings.limits.graph_ttl + 1)
+    world.now += timedelta(seconds=ops.mount.settings.cache.list_cache_ttl + 1)
     world.hub.broken = {"2"}
     found = read(ops, f"{FILE}-models.json")
     assert (found["count"], found["coverage"]) == (6, "complete")
@@ -344,7 +344,7 @@ def test_an_old_record_is_kept_stale_when_its_refresh_fails(
     ops: Session, world: Worlds
 ) -> None:
     names(ops, DIR)
-    world.now += timedelta(seconds=ops.mount.settings.limits.graph_ttl + 1)
+    world.now += timedelta(seconds=ops.mount.settings.cache.detail_cache_ttl + 1)
     world.hub.broken = {"1"}
     found = read(ops, f"{FILE}-metadata.json")
     assert (found["state"], found["stale"]["errno"]) == ("matched", errno.EIO)

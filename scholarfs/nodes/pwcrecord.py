@@ -25,4 +25,10 @@ def pwcrecord(mount: Mount, key: str) -> Snapshot:
     own = equipped(mount)
     path = own.places.paper(key) / "record.json"
     where = f"/paperswithcode.co/papers/{key}"
-    return snap(mount, path, partial(fetch, own.pwc, key), where=where)
+    return snap(
+        mount,
+        path,
+        partial(fetch, own.pwc, key),
+        where=where,
+        ttl=mount.settings.cache.detail_cache_ttl,
+    )

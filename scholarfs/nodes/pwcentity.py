@@ -26,4 +26,10 @@ def pwcentity(mount: Mount, kind: str, slug: str) -> Snapshot:
     own, single = equipped(mount), KINDS[kind]
     fetch = partial(own.pwc.call, f"get_{single}", {single: slug})
     path = own.places.entity(kind, slug) / "record.json"
-    return snap(mount, path, fetch, where=f"/paperswithcode.co/{kind}/{slug}")
+    return snap(
+        mount,
+        path,
+        fetch,
+        where=f"/paperswithcode.co/{kind}/{slug}",
+        ttl=mount.settings.cache.detail_cache_ttl,
+    )

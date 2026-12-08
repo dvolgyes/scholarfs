@@ -16,13 +16,13 @@ def test_problems_name_each_bad_value() -> None:
         net=Net(failure_ttl=0),
         recs=Recs(recommendation_count=501),
         limits=Limits(page_size=0),
-        cache=Cache(pwc_cache_ttl=0),
+        cache=Cache(list_cache_ttl=0),
     )
     found = bad.problems()
     assert "failure_ttl must be positive" in found
     assert "recommendation_count must be 1..500" in found
     assert "page_size must be 1..1000" in found
-    assert "pwc_cache_ttl must be positive" in found
+    assert "list_cache_ttl must be positive" in found
 
 
 def test_flat_uses_spec_names_and_is_json() -> None:

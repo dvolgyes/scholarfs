@@ -32,8 +32,9 @@ def serve(
 ) -> None:
     """Mount the library of ``store`` at ``point`` until it is unmounted.
 
-    S2 and OpenAlex answers are kept for ``s2_cache_ttl``, PwC tool
-    results for ``pwc_cache_ttl``; Hugging Face answers are not. With an
+    S2, OpenAlex and PwC answers are kept on disk: listings for
+    ``list_cache_ttl``, records for ``detail_cache_ttl``; Hugging Face
+    answers are not. With an
     OpenAlex key, a PDF that no other source gives comes from its content
     API.
 

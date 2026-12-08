@@ -297,7 +297,7 @@ def test_an_old_record_is_kept_when_the_refresh_fails(
     ops: Session, world: World
 ) -> None:
     names(ops, PAPER)
-    world.now += timedelta(seconds=ops.mount.settings.limits.graph_ttl + 1)
+    world.now += timedelta(seconds=ops.mount.settings.cache.detail_cache_ttl + 1)
     world.catalog.refuse = httpx2.Response(503, json={"error": "down"})
     stale = read(ops, f"{PAPER}/pwc-755-metadata.json")["stale"]
     assert stale["errno"] == errno.EIO

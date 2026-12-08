@@ -16,4 +16,10 @@ def pwcevaluations(mount: Mount, key: str) -> Snapshot:
         pages, own.pwc, "get_paper_evaluations", {"paper": key}, "evaluations"
     )
     path = own.places.paper(key) / "evaluations.json"
-    return snap(mount, path, fetch, where=f"/paperswithcode.co/papers/{key}")
+    return snap(
+        mount,
+        path,
+        fetch,
+        where=f"/paperswithcode.co/papers/{key}",
+        ttl=mount.settings.cache.detail_cache_ttl,
+    )

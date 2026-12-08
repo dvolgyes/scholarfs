@@ -1,4 +1,4 @@
-"""The cached page of a PwC paper feed, valid for its UTC date."""
+"""The cached page of a PwC paper feed, valid for ``list_cache_ttl`` within its UTC date."""
 
 from functools import partial
 
@@ -14,7 +14,7 @@ from scholarfs.pwc.snapshot import Snapshot
 def pwcsheet(
     mount: Mount, kind: str, slug: str | None, name: str, number: int
 ) -> Snapshot:
-    """Return page ``number`` of feed ``name``; it is built again on a later UTC date.
+    """Return page ``number`` of feed ``name``; built again when old or on a later UTC date.
 
     Args:
         mount: The mount.
@@ -32,4 +32,5 @@ def pwcsheet(
     scope = kind if slug is None else f"{kind}/{slug}"
     where = f"/paperswithcode.co/{scope}/{name}"
     path = own.places.feed(kind, slug, name, number)
-    return snap(mount, path, fetch, where=where, ttl=midnight(now))
+    ttl = min(midnight(now), mount.settings.cache.list_cache_ttl)
+    return snap(mount, path, fetch, where=where, ttl=ttl)

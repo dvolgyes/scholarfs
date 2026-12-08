@@ -1,8 +1,9 @@
-"""The searches of one mount session: run once, kept, least recent out."""
+"""The searches of one mount session: run, kept for a while, least recent out."""
 
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from errno import EIO
 from functools import partial
@@ -12,22 +13,27 @@ from loguru import logger
 
 from scholarfs.errors import FsError
 from scholarfs.net.flight import Flight
+from scholarfs.search.ages import Ages
 from scholarfs.search.query import Query
 from scholarfs.search.snapshot import Snapshot
 
 type Key = tuple[str, str]
 
+AGES = Ages()
+
 
 class Searches:
     """Runs each named search once and keeps its snapshot.
 
-    A completed search, even an empty one, never runs again while kept. A
-    failed one fails every access at once until ``ttl`` passes, then runs
-    again. Concurrent first accesses share one run.
+    A completed search, even an empty one, answers until ``ages.done``
+    passes; the next access after that runs it again. A failed one fails
+    every access at once until ``ages.failed`` passes, then runs again. A
+    failed refresh keeps the old hits and runs again after ``ages.failed``. Concurrent runs
+    of one search share one request.
 
     :ivar fetch: Runs one search and returns its hits.
     :ivar size: The most snapshots kept (``max_query_dirs``).
-    :ivar ttl: Seconds before a failed search runs again (``failure_ttl``).
+    :ivar ages: When failed and completed searches run again.
     :ivar clock: Returns the current time.
     :ivar flight: Shares concurrent runs.
     :ivar lock: Guards ``kept``.
@@ -36,7 +42,7 @@ class Searches:
 
     fetch: Callable[[Query], list[dict[str, Any]]]
     size: int
-    ttl: float
+    ages: Ages
     clock: Callable[[], datetime]
     flight: Flight
     lock: threading.Lock
@@ -47,7 +53,7 @@ class Searches:
         fetch: Callable[[Query], list[dict[str, Any]]],
         *,
         size: int = 256,
-        ttl: float = 60.0,
+        ages: Ages = AGES,
         clock: Callable[[], datetime] = partial(datetime.now, UTC),
     ) -> None:
         """Create an empty session.
@@ -56,12 +62,12 @@ class Searches:
             fetch: Runs one search and returns its hits, or raises
                 ``FsError``.
             size: The most snapshots kept.
-            ttl: Seconds before a failed search runs again.
+            ages: When failed and completed searches run again.
             clock: Returns the current time.
         """
         self.fetch = fetch
         self.size = size
-        self.ttl = ttl
+        self.ages = ages
         self.clock = clock
         self.flight = Flight()
         self.lock = threading.Lock()
@@ -100,7 +106,7 @@ class Searches:
         Raises:
             FsError: ``ENOENT`` for a name that is not a search; the errno
                 of the failure when the search fails or failed less than
-                ``ttl`` ago.
+                ``ages.failed`` ago.
         """
         query = Query.parse(root, name)
         key = (root, name)
@@ -108,27 +114,41 @@ class Searches:
             snap = self.kept.get(key)
             if snap is not None:
                 self.kept.move_to_end(key)
-        if snap is None or (snap.error is not None and self.stale(snap)):
+        if snap is None or self.stale(snap):
             snap = self.flight.share(key, partial(self.execute, query))
         if snap.error is not None:
             raise FsError(snap.code or EIO, snap.error)
         return snap
 
     def stale(self, snap: Snapshot) -> bool:
-        """Return whether a failed snapshot is older than ``ttl``."""
-        return snap.at is None or (self.clock() - snap.at).total_seconds() >= self.ttl
+        """Return whether ``snap`` runs again at its next access.
+
+        A failure runs again after ``ages.failed``; hits run again after
+        ``ages.done``, but not within ``ages.failed`` of a failed refresh.
+        """
+        now = self.clock()
+        if snap.at is None:
+            return True
+        if snap.error is not None:
+            return (now - snap.at).total_seconds() >= self.ages.failed
+        if snap.failed and (now - snap.failed).total_seconds() < self.ages.failed:
+            return False
+        return (now - snap.at).total_seconds() >= self.ages.done
 
     def execute(self, query: Query) -> Snapshot:
-        """Run ``query`` and keep its snapshot, success or failure."""
-        at = self.clock()
+        """Run ``query`` and keep its snapshot; a failed refresh keeps the old hits."""
+        at, key = self.clock(), (query.root, query.name)
         try:
             snap = Snapshot(query, at, tuple(self.fetch(query)))
         except FsError as exc:
             logger.warning("{}/{}: {}", query.root, query.name, exc.message)
             snap = Snapshot(query, at, error=exc.message, code=exc.code)
         with self.lock:
-            self.kept[query.root, query.name] = snap
-            self.kept.move_to_end((query.root, query.name))
+            old = self.kept.get(key)
+            if snap.error is not None and old is not None and old.error is None:
+                snap = replace(old, failed=at)
+            self.kept[key] = snap
+            self.kept.move_to_end(key)
             while len(self.kept) > self.size:
                 self.kept.popitem(last=False)
         return snap

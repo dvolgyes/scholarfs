@@ -21,7 +21,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def shelf(tmp_path: Path, clock: Clock) -> Shelf:
-    return Shelf(PyCache(str(tmp_path)), 60.0, clock=clock)
+    return Shelf(PyCache(str(tmp_path)), lambda _: 60.0, clock=clock)
 
 
 def test_a_value_answers_until_its_ttl_and_survives_a_reopen(
@@ -30,7 +30,7 @@ def test_a_value_answers_until_its_ttl_and_survives_a_reopen(
     shelf.put(["GET", "u", None], {"data": [1, "é"]})
     assert shelf.get(["GET", "u", None]) == {"data": [1, "é"]}
     assert shelf.get(["GET", "v", None]) is None
-    again = Shelf(PyCache(str(tmp_path)), 60.0, clock=clock)
+    again = Shelf(PyCache(str(tmp_path)), lambda _: 60.0, clock=clock)
     clock.now += 59
     assert again.get(["GET", "u", None]) == {"data": [1, "é"]}
     clock.now += 1

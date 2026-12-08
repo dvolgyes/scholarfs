@@ -25,4 +25,11 @@ def hfpage(mount: Mount, base: str) -> Snapshot:
     key = encoded(base)
     where = f"/{HOST}/papers/{key}/hf-{key}-paper-page.md"
     fetch = partial(page, hub.api, base)
-    return snap(mount, hub.paper(base) / "page.json", fetch, where=where, host=HOST)
+    return snap(
+        mount,
+        hub.paper(base) / "page.json",
+        fetch,
+        where=where,
+        ttl=mount.settings.cache.detail_cache_ttl,
+        host=HOST,
+    )

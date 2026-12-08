@@ -36,7 +36,12 @@ def hfresources(mount: Mount, base: str, kind: str) -> bytes:
     listing: Snapshot | None = None
     try:
         listing = snap(
-            mount, hub.paper(base) / f"{kind}.json", fetch, where=where, host=HOST
+            mount,
+            hub.paper(base) / f"{kind}.json",
+            fetch,
+            where=where,
+            ttl=mount.settings.cache.list_cache_ttl,
+            host=HOST,
         )
     except FsError as exc:
         problems = [{"errno": exc.code, "reason": exc.message}]

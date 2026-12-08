@@ -28,7 +28,7 @@ class Library:
     def __init__(self, root: Path, fake: Fake, limit: int) -> None:
         self.now = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
         self.store = Store(root / "data", clock=lambda: self.now)
-        cache = Cache(node_cache_ttl=TTL, node_cache_bytes=limit)
+        cache = Cache(list_cache_ttl=TTL, node_cache_bytes=limit)
         self.mount = assemble(
             self.store, fake(Wire()), Settings(cache=cache), point=Path(POINT)
         )

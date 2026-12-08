@@ -21,6 +21,7 @@ class Snapshot:
     :ivar warnings: Problems that left the result incomplete.
     :ivar error: Why it failed, or ``None``.
     :ivar code: The errno of the failure; 0 otherwise.
+    :ivar failed: When a refresh of these hits last failed; ``None`` if none did.
     """
 
     query: Query
@@ -29,6 +30,7 @@ class Snapshot:
     warnings: tuple[str, ...] = ()
     error: str | None = None
     code: int = 0
+    failed: datetime | None = None
 
     @property
     def state(self) -> str:

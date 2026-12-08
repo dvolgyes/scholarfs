@@ -28,7 +28,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def shelf(tmp_path: Path, clock: Clock) -> Shelf:
-    return Shelf(PyCache(str(tmp_path / "http")), 100.0, clock=clock)
+    return Shelf(PyCache(str(tmp_path / "http")), lambda _: 100.0, clock=clock)
 
 
 class Server:

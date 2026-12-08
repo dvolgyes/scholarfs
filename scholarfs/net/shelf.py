@@ -13,30 +13,34 @@ class Shelf:
     """Keeps JSON objects under the digest of the request that gave them.
 
     An entry holds its value and the time it was kept, as JSON: it never
-    holds a header or an unpickled object. An entry older than ``ttl``, or
-    one that does not parse, is a miss and is removed.
+    holds a header or an unpickled object. An entry older than ``age`` gives
+    for its request, or one that does not parse, is a miss and is removed.
 
     :ivar disk: The store of entries; shelves may share one.
-    :ivar ttl: How long an entry answers, in seconds.
+    :ivar age: The seconds that the entry of a request answers.
     :ivar clock: Returns the current time, in seconds since the epoch.
     """
 
     disk: PyCache
-    ttl: float
+    age: Callable[[object], float]
     clock: Callable[[], float]
 
     def __init__(
-        self, disk: PyCache, ttl: float, *, clock: Callable[[], float] = time.time
+        self,
+        disk: PyCache,
+        age: Callable[[object], float],
+        *,
+        clock: Callable[[], float] = time.time,
     ) -> None:
-        """Bind a store and the age limit of its entries.
+        """Bind a store and the age limits of its entries.
 
         Args:
             disk: The store of entries.
-            ttl: How long an entry answers, in seconds.
+            age: The seconds that the entry of a request answers.
             clock: Returns the current time, in seconds since the epoch.
         """
         self.disk = disk
-        self.ttl = ttl
+        self.age = age
         self.clock = clock
 
     @staticmethod
@@ -57,7 +61,7 @@ class Shelf:
             found = None
         match found:
             case {"at": int() | float() as at, "value": dict() as value} if (
-                0 <= self.clock() - at < self.ttl
+                0 <= self.clock() - at < self.age(parts)
             ):
                 return value
         self.disk.delete(key)

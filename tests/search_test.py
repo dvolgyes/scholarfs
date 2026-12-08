@@ -12,6 +12,7 @@ from conftest import Fake
 
 from scholarfs.errors import FsError
 from scholarfs.net.policy import Policy
+from scholarfs.search.ages import Ages
 from scholarfs.search.query import Query
 from scholarfs.search.run import run
 from scholarfs.search.searches import Searches
@@ -133,7 +134,7 @@ def test_failed_search_waits_for_failure_ttl(fake: Fake) -> None:
 
     searches = Searches(
         partial(run, fake(busy, policy=Policy(attempts=1))),
-        ttl=60,
+        ages=Ages(failed=60),
         clock=lambda: now[0],
     )
     for _ in range(2):
@@ -147,6 +148,52 @@ def test_failed_search_waits_for_failure_ttl(fake: Fake) -> None:
     now[0] += timedelta(seconds=60)
     assert searches.get("search", "q").state == "ok"
     assert calls == 2
+
+
+def test_a_completed_search_runs_again_after_its_age(fake: Fake) -> None:
+    now = [AT]
+    calls = 0
+
+    def count(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        return hits(request)
+
+    searches = Searches(
+        partial(run, fake(count)), ages=Ages(done=1800), clock=lambda: now[0]
+    )
+    first = searches.get("search", "q")
+    now[0] += timedelta(seconds=1799)
+    assert searches.get("search", "q") is first
+    now[0] += timedelta(seconds=1)
+    again = searches.get("search", "q")
+    assert (calls, again.at) == (2, now[0])
+
+
+def test_a_failed_refresh_keeps_the_old_hits_until_failure_ttl(fake: Fake) -> None:
+    now = [AT]
+    calls = 0
+
+    def flaky(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        return httpx2.Response(500) if calls == 2 else hits(request)
+
+    searches = Searches(
+        partial(run, fake(flaky, policy=Policy(attempts=1))),
+        ages=Ages(failed=60, done=1800),
+        clock=lambda: now[0],
+    )
+    first = searches.get("search", "q")
+    now[0] += timedelta(seconds=1800)
+    kept = searches.get("search", "q")
+    assert (calls, kept.hits, kept.at, kept.state) == (2, first.hits, AT, "ok")
+    now[0] += timedelta(seconds=59)
+    assert searches.get("search", "q") is kept
+    assert calls == 2
+    now[0] += timedelta(seconds=1)
+    assert searches.get("search", "q").at == now[0]
+    assert calls == 3
 
 
 def test_least_recent_snapshot_goes_first(fake: Fake) -> None:

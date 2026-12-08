@@ -10,7 +10,7 @@ import pytest
 
 from conftest import Fake, recorded
 from fs_test import POINT, errno_of, names, slurp
-from pwcfs_test import World, close, read, tools
+from pwcfs_test import START, World, close, read, tools
 from scholarfs.fs.session import Session
 
 TASK = "/paperswithcode.co/tasks/image-classification"
@@ -185,15 +185,20 @@ def test_the_provider_cap_makes_the_last_page_partial(
     assert ops.readlink(f"{last}/@prev") == f"{POINT}{TASK}/newest/@page/0024"
 
 
-def test_a_feed_is_kept_for_its_utc_date_and_stale_after_a_failed_rebuild(
+def test_a_feed_is_kept_for_the_list_age_and_stale_after_a_failed_rebuild(
     ops: Session, world: World
 ) -> None:
     feed = f"{TASK}/trending-last_week"
     first = names(ops, feed)
-    world.now += timedelta(hours=13)
+    asked = len(papers(world))
+    world.now += timedelta(minutes=29)
     assert names(ops, feed) == first
-    assert len(papers(world)) == 2
-    world.now += timedelta(hours=1)
+    assert len(papers(world)) == asked
+    world.now += timedelta(minutes=2)
+    names(ops, feed)
+    assert len(papers(world)) == 2 * asked
+    assert papers(world)[-1]["published_after"] == "2026-12-02"
+    world.now = START + timedelta(hours=14)
     names(ops, feed)
     assert papers(world)[-1]["published_after"] == "2026-12-03"
     world.now += timedelta(days=1)
