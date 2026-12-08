@@ -66,6 +66,8 @@ class Records:
             if key not in self.documents:
                 return httpx2.Response(404, json={"error": "no text"})
             return httpx2.Response(200, json=self.documents[key])
+        if path.endswith("/references"):
+            return httpx2.Response(200, json={"offset": 0, "data": []})
         if not path.endswith("/batch"):
             return httpx2.Response(200, json={"recommendedPapers": []})
         ids = json.loads(request.content)["ids"]
@@ -143,9 +145,9 @@ def test_a_positive_gesture_queues_the_metadata_of_the_paper(
     ops.mkdir(f"/collections/retrieval-negative-sample/{B}", 0o755)
     assert shown(ops)["pending"] == []
     ops.mkdir(f"/collections/retrieval/{A}", 0o755)
-    assert pending(ops) == [f"detail:{A}", f"fulltext:{A}"]
+    assert pending(ops) == [f"detail:{A}", f"fulltext:{A}", f"references:{A}"]
     saved = json.loads((ops.mount.layout.jobs).read_bytes())
-    assert [r["paper_id"] for r in saved["jobs"]] == [A, A]
+    assert [r["paper_id"] for r in saved["jobs"]] == [A, A, A]
     assert records.asked == []
 
 
@@ -170,7 +172,7 @@ def test_the_metadata_job_saves_the_snapshots_once(
     assert json.loads(layout.jobs.read_bytes()) == {"jobs": []}
     ops.mkdir("/collections/other", 0o755)
     ops.mkdir(f"/collections/other/{A}", 0o755)
-    assert pending(ops) == [f"fulltext:{A}"]
+    assert pending(ops) == [f"fulltext:{A}", f"references:{A}"]
 
 
 def test_a_failed_job_waits_longer_each_time_and_stops_after_its_attempts(
@@ -254,7 +256,11 @@ def test_a_record_under_another_id_retires_the_old_one(
     state = ops.mount.store.state
     assert state.canonical(A) == NEW
     assert state.label("retrieval", NEW) is not None
-    assert list(ops.mount.background.jobs.slots) == [f"detail:{NEW}", f"fulltext:{NEW}"]
+    assert list(ops.mount.background.jobs.slots) == [
+        f"detail:{NEW}",
+        f"fulltext:{NEW}",
+        f"references:{NEW}",
+    ]
     assert not ops.mount.layout.file(A, "-metadata.json").exists()
     assert "retrieval" in ops.mount.background.refresh.due
 
@@ -271,7 +277,7 @@ def test_an_unknown_paper_finishes_without_files(
     label(ops, A)
     ops.mkdir("/collections/other", 0o755)
     ops.mkdir(f"/collections/other/{A}", 0o755)
-    assert list(ops.mount.background.jobs.slots) == [f"fulltext:{A}"]
+    assert list(ops.mount.background.jobs.slots) == [f"fulltext:{A}", f"references:{A}"]
 
 
 def test_a_session_derives_the_jobs_and_runs_them_only_with_a_key(
@@ -290,7 +296,7 @@ def test_a_session_derives_the_jobs_and_runs_them_only_with_a_key(
         assert records.asked == ran
         assert records.texts == [A for _ in ran]
         assert [r["paper_id"] for r in shown(ops)["pending"]] == (
-            [] if background else [A, A]
+            [] if background else [A, A, A]
         )
         ops.destroy("/")
 
@@ -357,7 +363,7 @@ def test_missing_text_is_unavailable_and_a_failure_is_tried_again(
     assert assets(ops, A)[f"source/{A}-full-document.json"]["state"] == state
     assert not ops.mount.layout.file(A, "-content.md").exists()
     again = [f"fulltext:{A}"] if state == "failed" else []
-    assert wanted(ops.mount.layout, A) == [f"detail:{A}", *again]
+    assert wanted(ops.mount.layout, A) == [f"detail:{A}", *again, f"references:{A}"]
 
 
 def test_the_reader_markdown_stays_selected_and_the_response_is_kept(

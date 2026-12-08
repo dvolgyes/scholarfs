@@ -17,6 +17,7 @@ def edges(
     *,
     offset: int = 0,
     limit: int = SIZE,
+    urgent: bool = True,
 ) -> Page | None:
     """Return one page of a paper's references or citing papers.
 
@@ -29,10 +30,11 @@ def edges(
         kind: Which direction of the citation graph.
         offset: The first item of the page.
         limit: The most items of the page.
+        urgent: Whether a filesystem callback waits.
 
     Returns:
         The page, or ``None`` when S2 does not know the paper.
     """
     params: dict[str, str | int] = {"fields": EDGE, "offset": offset, "limit": limit}
-    reply = lookup(api, ("paper", paper, kind), params)
+    reply = lookup(api, ("paper", paper, kind), params, urgent=urgent)
     return None if reply is None else Page.read(reply)

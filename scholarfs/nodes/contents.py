@@ -2,11 +2,13 @@
 
 from functools import partial
 
+from scholarfs.graph.views import ENDPOINTS
 from scholarfs.nodes.files import files
 from scholarfs.nodes.folder import Child, Folder
 from scholarfs.nodes.link import Link
 from scholarfs.nodes.listing import listing
 from scholarfs.nodes.mount import Mount
+from scholarfs.nodes.relation import relation
 from scholarfs.nodes.staging import staging
 from scholarfs.store.staged import staged
 
@@ -42,6 +44,8 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     for name in (*GRAPH, *shelves):
         if entry:
             found[name] = Link(f"{mount.point}{home}/{name}")
+        elif name in ENDPOINTS:
+            found[name] = relation(mount, key, name)
         elif name in GRAPH:
             found[name] = Folder()
         else:

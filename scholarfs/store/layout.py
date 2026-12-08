@@ -44,6 +44,10 @@ class Layout:
         """Return the stub record file of a paper."""
         return self.graph / "papers" / f"{self.check(key)}.json"
 
+    def edges(self, key: str, view: str) -> Path:
+        """Return ``graph/<view>/<key>/``, which holds the saved pages of a list."""
+        return self.graph / view / self.check(key)
+
     def file(self, key: str, suffix: str) -> Path:
         """Return ``papers/<key>/<key><suffix>``, such as ``-abstract.md``."""
         return self.papers / self.check(key) / f"{key}{suffix}"

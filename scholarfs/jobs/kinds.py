@@ -2,4 +2,5 @@
 
 DETAIL = "detail"
 FULLTEXT = "fulltext"
-KINDS = (DETAIL, FULLTEXT)
+REFERENCES = "references"
+KINDS = (DETAIL, FULLTEXT, REFERENCES)
