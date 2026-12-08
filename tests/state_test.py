@@ -1,4 +1,5 @@
 import json
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Iterator
@@ -9,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from conftest import once
+from scholarfs.disk.replace import replace
 from scholarfs.errors import FsError
 from scholarfs.state.change import Action, Change
 from scholarfs.state.failure import LibraryError
@@ -156,6 +159,55 @@ def test_corrupt_middle_line_refuses_mount(tmp_path: Path) -> None:
     log.write_bytes(b"{bad\n" + log.read_bytes().split(b"\n", 1)[1])
     with pytest.raises(LibraryError, match=":1:"):
         open_store(tmp_path)
+
+
+def test_a_failed_log_sync_leaves_no_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = open_store(tmp_path)
+    first.transact([create("x")])
+    before = first.log.read_bytes()
+    monkeypatch.setattr(os, "fsync", once(os.fsync))
+    with pytest.raises(OSError, match="injected"):
+        first.transact([create("y")])
+    assert first.log.read_bytes() == before
+    first.transact([create("z")])
+    first.close()
+    second = open_store(tmp_path)
+    assert set(second.state.collections) == {"x", "z"}
+    assert [e.id for e in second.history()] == [1, 2]
+    second.close()
+
+
+def test_bytes_past_the_last_commit_are_cut_before_the_next(tmp_path: Path) -> None:
+    first = open_store(tmp_path)
+    first.transact([create("x")])
+    with first.log.open("ab") as out:
+        out.write(b'{"id": 2, "revis')
+    first.transact([create("y")])
+    first.close()
+    second = open_store(tmp_path)
+    assert set(second.state.collections) == {"x", "y"}
+    assert [e.id for e in second.history()] == [1, 2]
+    second.close()
+
+
+def test_a_failed_state_write_keeps_the_synced_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = open_store(tmp_path)
+    first.transact([create("x")])
+    monkeypatch.setattr("scholarfs.state.store.replace", once(replace))
+    assert first.transact([create("y")])[0].id == 2
+    assert set(first.state.collections) == {"x", "y"}
+    assert library(first)["revision"] == 1
+    assert first.transact([create("z")])[0].id == 3
+    assert library(first)["revision"] == 3
+    first.close()
+    second = open_store(tmp_path)
+    assert set(second.state.collections) == {"x", "y", "z"}
+    assert [(e.id, e.revision) for e in second.history()] == [(1, 1), (2, 2), (3, 3)]
+    second.close()
 
 
 def test_unknown_schema_refused_and_lock_released(tmp_path: Path) -> None:

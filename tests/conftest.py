@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from errno import EIO
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,18 @@ TOOLS = (
 )
 
 type Answer = Callable[[dict[str, Any]], dict[str, Any] | httpx2.Response]
+
+
+def once(work: Callable[..., object]) -> Callable[..., object]:
+    calls = []
+
+    def call(*args: object) -> object:
+        calls.append(args)
+        if len(calls) == 1:
+            raise OSError(EIO, "injected")
+        return work(*args)
+
+    return call
 
 
 def recorded(name: str) -> dict[str, Any]:

@@ -11,7 +11,9 @@ from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 
-from scholarfs.disk.append import append
+from loguru import logger
+
+from scholarfs.disk.extend import extend
 from scholarfs.disk.dump import dump
 from scholarfs.disk.replace import replace
 from scholarfs.state.change import Action, Change
@@ -35,6 +37,8 @@ class Store:
     :ivar mutex: Serializes transactions.
     :ivar clock: Returns the current time.
     :ivar fd: The descriptor that holds the lock; -1 after ``close``.
+    :ivar size: The size of the committed part of ``history.jsonl``.
+    :ivar behind: ``library.json`` is older than ``state``.
     """
 
     root: Path
@@ -42,6 +46,8 @@ class Store:
     mutex: threading.Lock
     clock: Clock
     fd: int
+    size: int
+    behind: bool
 
     def __init__(
         self, root: Path, *, clock: Clock = partial(datetime.now, UTC)
@@ -64,6 +70,8 @@ class Store:
             undo.callback(self.close)
             self.state = recover(root)
             undo.pop_all()
+        self.size = self.log.stat().st_size if self.log.exists() else 0
+        self.behind = False
 
     @property
     def log(self) -> Path:
@@ -85,8 +93,12 @@ class Store:
         """Commit the changes that ``plan`` returns for the current state.
 
         The plan runs under the commit lock, so no other commit can change
-        the state it reads. The events are appended and synced before
-        ``library.json`` is replaced, so recovery can always finish a commit.
+        the state it reads. The events are written and synced at the
+        committed end of the log before ``library.json`` is replaced, so
+        recovery can always finish a commit, and a failed write leaves no
+        line. Once the events are synced the commit holds: a failed replace
+        of ``library.json`` is logged, and the next commit writes the file
+        before its events.
 
         Args:
             plan: Returns the changes for a state, or raises to commit nothing;
@@ -109,15 +121,25 @@ class Store:
                 Event(i, draft.revision, at, c) for i, c in enumerate(changes, first)
             ]
             draft.last_event_id = events[-1].id
-            append(
+            if self.behind:
+                replace(self.root / "library.json", dump(encode(self.state)))
+                self.behind = False
+            self.size = extend(
                 self.log,
+                self.size,
                 [
                     json.dumps(e.row(), ensure_ascii=False).encode() + b"\n"
                     for e in events
                 ],
             )
-            replace(self.root / "library.json", dump(encode(draft)))
             self.state = draft
+            try:
+                replace(self.root / "library.json", dump(encode(draft)))
+            except OSError as error:
+                self.behind = True
+                logger.warning(
+                    "library.json lags revision {}: {}", draft.revision, error
+                )
             return events
 
     def history(
