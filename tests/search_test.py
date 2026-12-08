@@ -1,6 +1,7 @@
 import json
 import threading
 import time
+from collections.abc import Callable
 from functools import partial
 from datetime import UTC, datetime, timedelta
 from errno import EIO, ENOENT
@@ -16,6 +17,7 @@ from scholarfs.search.ages import Ages
 from scholarfs.search.query import Query
 from scholarfs.search.run import run
 from scholarfs.search.searches import Searches
+from scholarfs.search.snapshot import Snapshot
 
 AT = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
 
@@ -121,6 +123,37 @@ def test_concurrent_first_accesses_share_one_search(fake: Fake) -> None:
     for t in threads:
         t.join()
     assert calls == 1
+
+
+def test_a_caller_that_shares_after_the_search_ended_gets_its_snapshot(
+    fake: Fake, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = 0
+
+    def counted(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        return hits(request)
+
+    searches = Searches(partial(run, fake(counted)))
+    share = searches.flight.share
+    entered, resume = threading.Event(), threading.Event()
+
+    def late(key: object, work: Callable[[], Snapshot]) -> Snapshot:
+        if not entered.is_set():
+            entered.set()
+            resume.wait(5)
+        return share(key, work)
+
+    monkeypatch.setattr(searches.flight, "share", late)
+    caller = threading.Thread(target=searches.get, args=("search", "q"))
+    caller.start()
+    assert entered.wait(5)
+    first = searches.get("search", "q")
+    resume.set()
+    caller.join(5)
+    assert calls == 1
+    assert searches.peek("search", "q") is first
 
 
 def test_failed_search_waits_for_failure_ttl(fake: Fake) -> None:

@@ -136,8 +136,17 @@ class Searches:
         return (now - snap.at).total_seconds() >= self.ages.done
 
     def execute(self, query: Query) -> Snapshot:
-        """Run ``query`` and keep its snapshot; a failed refresh keeps the old hits."""
-        at, key = self.clock(), (query.root, query.name)
+        """Run ``query`` and keep its snapshot; a failed refresh keeps the old hits.
+
+        A caller that found no fresh snapshot can share a run only after
+        another run ended, so the kept snapshot is checked again first.
+        """
+        key = (query.root, query.name)
+        with self.lock:
+            old = self.kept.get(key)
+        if old is not None and not self.stale(old):
+            return old
+        at = self.clock()
         try:
             snap = Snapshot(query, at, tuple(self.fetch(query)))
         except FsError as exc:
