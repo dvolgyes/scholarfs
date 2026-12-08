@@ -15,9 +15,14 @@ HOST = "paperswithcode.co"
 
 
 def snap(
-    mount: Mount, path: Path, fetch: Callable[[], dict[str, Any]], *, where: str
+    mount: Mount,
+    path: Path,
+    fetch: Callable[[], dict[str, Any]],
+    *,
+    where: str,
+    ttl: float | None = None,
 ) -> Snapshot:
-    """Return the snapshot in ``path``; fetch it when absent or older than ``graph_ttl``.
+    """Return the snapshot in ``path``; fetch it when absent or older than ``ttl``.
 
     One fetch runs per file at a time. After a failure, the saved
     snapshot, or the failure, answers without a request until
@@ -28,6 +33,7 @@ def snap(
         path: The cache file.
         fetch: Sends the provider requests.
         where: The mount path, for the journal.
+        ttl: Seconds that a snapshot stays fresh; ``graph_ttl`` by default.
 
     Returns:
         The snapshot.
@@ -47,7 +53,7 @@ def snap(
                 path,
                 fetch,
                 now=mount.store.clock(),
-                ttl=mount.settings.limits.graph_ttl,
+                ttl=mount.settings.limits.graph_ttl if ttl is None else ttl,
             )
         except FsError as exc:
             own.failures.add(name, exc)

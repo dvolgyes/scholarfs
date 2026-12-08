@@ -195,3 +195,21 @@ def test_a_damaged_snapshot_reads_as_absent(tmp_path: Path, data: bytes) -> None
     path = tmp_path / "record.json"
     path.write_bytes(data)
     assert saved(path) is None
+
+
+@pytest.mark.parametrize(
+    "where",
+    [
+        lambda p: p.entity("papers", "transformer"),
+        lambda p: p.entity("tasks", "../x"),
+        lambda p: p.index("papers"),
+        lambda p: p.feed("tasks", None, "hot", 1),
+        lambda p: p.feed("tasks", "../x", "newest", 1),
+        lambda p: p.feed("tasks", None, "newest", 0),
+    ],
+)
+def test_a_taxonomy_cache_path_takes_only_known_parts(
+    tmp_path: Path, where: Any
+) -> None:
+    with pytest.raises(ValueError, match="not a PwC"):
+        where(Places(tmp_path))

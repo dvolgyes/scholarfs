@@ -121,7 +121,13 @@ def test_the_root_and_an_empty_paper_list_send_no_request(
     ops: Session, world: World
 ) -> None:
     assert "paperswithcode.co" in names(ops, "/")
-    assert names(ops, "/paperswithcode.co") == ["papers"]
+    assert names(ops, "/paperswithcode.co") == [
+        "papers",
+        "tasks",
+        "trending-tasks",
+        "methods",
+        "trending-methods",
+    ]
     assert names(ops, ROOT) == []
     assert world.catalog.seen == []
 

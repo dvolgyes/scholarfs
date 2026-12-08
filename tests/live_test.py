@@ -75,3 +75,54 @@ def test_an_s2_paper_finds_its_catalog_record(point: Path) -> None:
     assert os.readlink(link) == str(point / "paperswithcode.co" / "papers" / "755")
     assert "paperswithcode" in os.listdir(point / "papers" / T)
     assert "pwc-755-stats.json" in os.listdir(link)
+
+
+def test_a_task_feed_ranks_catalog_papers(point: Path) -> None:
+    feed = point / "paperswithcode.co" / "tasks" / "image-classification"
+    feed /= "most_cited-last_month"
+    ranked = sorted(n for n in os.listdir(feed) if n[0].isdigit())
+    assert ranked
+    assert ranked[0].startswith("00000001 - ")
+    ranking = json.loads((feed / "ranking.json").read_text())
+    assert ranking["sort"] == "citation_count"
+    assert ranking["scope"] == {"kind": "tasks", "entity": "image-classification"}
+    assert ranking["dates"]["published_before"] > ranking["dates"]["published_after"]
+    key = ranking["ids"][0]
+    stats = json.loads((feed / ranked[0] / f"pwc-{key}-stats.json").read_text())
+    assert stats["pwc_id"] == key
+    if "@next" in os.listdir(feed):
+        assert os.readlink(feed / "@next") == str(feed / "@page" / "0002")
+
+
+def test_a_method_links_its_source_paper(point: Path) -> None:
+    method = point / "paperswithcode.co" / "methods" / "transformer"
+    metadata = json.loads((method / "metadata.json").read_text())
+    assert metadata["method"]["slug"] == "transformer"
+    assert os.readlink(method / "source") == str(
+        point / "paperswithcode.co" / "papers" / "755"
+    )
+    assert (method / "description.md").read_text().startswith("# Transformer")
+    assert "transformer" in os.listdir(point / "paperswithcode.co" / "methods")
+
+
+def test_the_task_index_and_a_task_directory(point: Path) -> None:
+    tasks = point / "paperswithcode.co" / "tasks"
+    lines = (tasks / "index.tsv").read_text().splitlines()
+    assert lines[0].startswith("area\tslug\tname")
+    assert any("\timage-classification\t" in line for line in lines)
+    children = os.listdir(tasks / "image-classification" / "children")
+    assert children
+    with pytest.raises(FileNotFoundError):
+        (tasks / "no-such-task-at-all").stat()
+
+
+def test_a_root_feed_and_the_trending_status(point: Path) -> None:
+    feed = point / "paperswithcode.co" / "methods" / "newest"
+    ranking = json.loads((feed / "ranking.json").read_text())
+    assert ranking["scope"] == {"kind": "methods", "entity": None}
+    assert len(ranking["ids"]) + len(ranking["unresolved"]) > 0
+    trend = json.loads(
+        (point / "paperswithcode.co" / "trending-tasks" / "ranking.json").read_text()
+    )
+    assert trend["coverage"] == "unavailable"
+    assert "list_papers" in trend["advertised_tools"]

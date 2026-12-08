@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from scholarfs.pwc.patterns import PWC_ID
+from scholarfs.pwc.feeds import FEEDS, KINDS
+from scholarfs.pwc.patterns import PWC_ID, SLUG
 
 
 @dataclass(frozen=True)
@@ -41,3 +42,56 @@ class Places:
         if not PWC_ID.fullmatch(key):
             raise ValueError(f"not a PwC catalog ID: {key!r}")
         return self.papers / key
+
+    def entity(self, kind: str, slug: str) -> Path:
+        """Return the cache directory of the task or method ``slug``.
+
+        Args:
+            kind: ``tasks`` or ``methods``.
+            slug: The entity slug.
+
+        Returns:
+            ``<kind>/<slug>``.
+
+        Raises:
+            ValueError: When ``kind`` or ``slug`` is not well formed.
+        """
+        if kind not in KINDS or not SLUG.fullmatch(slug):
+            raise ValueError(f"not a PwC {kind} slug: {slug!r}")
+        return self.root / kind / slug
+
+    def index(self, kind: str) -> Path:
+        """Return the cached first listing of ``kind``.
+
+        Args:
+            kind: ``tasks`` or ``methods``.
+
+        Returns:
+            ``<kind>/index.json``.
+
+        Raises:
+            ValueError: When ``kind`` is neither.
+        """
+        if kind not in KINDS:
+            raise ValueError(f"not a PwC entity kind: {kind!r}")
+        return self.root / kind / "index.json"
+
+    def feed(self, kind: str, slug: str | None, name: str, number: int) -> Path:
+        """Return the cached page ``number`` of a feed.
+
+        Args:
+            kind: ``tasks`` or ``methods``.
+            slug: The named entity; ``None`` for the root feed.
+            name: The feed name.
+            number: The filesystem page, from 1.
+
+        Returns:
+            ``feeds/<kind>/<slug or @root>/<name>/<number:04d>.json``.
+
+        Raises:
+            ValueError: When a part is not well formed.
+        """
+        scope = "@root" if slug is None else self.entity(kind, slug).name
+        if kind not in KINDS or name not in FEEDS or not 0 < number < 10_000:
+            raise ValueError(f"not a PwC feed page: {kind}/{scope}/{name}/{number}")
+        return self.root / "feeds" / kind / scope / name / f"{number:04d}.json"
