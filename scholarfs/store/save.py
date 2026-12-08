@@ -8,6 +8,7 @@ from scholarfs.disk.replace import replace
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
 from scholarfs.store.manifest import manifest as load
+from scholarfs.store.observed import observed
 from scholarfs.store.snapshots import snapshots
 
 SOURCE = "https://api.semanticscholar.org/graph/v1/paper/"
@@ -38,9 +39,8 @@ def save(layout: Layout, record: Mapping[str, Any], *, at: str) -> list[str]:
         if path.exists() and path.read_bytes() == data:
             continue
         replace(path, data)
-        manifest["assets"][path.name] = Asset(
-            "semantic-scholar", SOURCE + key, at, media
-        ).record(data)
+        asset = Asset("semantic-scholar", SOURCE + key, at, media)
+        manifest["assets"][path.name] = observed(path, asset.record(data))
         written.append(path.name)
     if written:
         replace(index, dump(manifest))

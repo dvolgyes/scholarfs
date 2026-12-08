@@ -5,6 +5,7 @@ from functools import partial
 from loguru import logger
 
 from scholarfs._vendor.mfusepy import FuseCapability, FuseConfigPointer, fuse_conn_info
+from scholarfs.adopt.library import library
 from scholarfs.fs.documents import Documents
 from scholarfs.jobs.execute import execute
 from scholarfs.jobs.needed import needed
@@ -22,7 +23,8 @@ class Session(Documents):  # pylint: disable=too-many-ancestors
         """Ask for parallel lookups, empty the staging area and start the background work.
 
         The daemon has detached when this runs, so it signs the lock again
-        with its own process ID. Each collection gets a recommendation
+        with its own process ID. Direct edits in the paper directories are
+        adopted first. Each collection gets a recommendation
         refresh, which sends no request while its result is current, and
         each positive paper gets the jobs of its missing files.
 
@@ -37,6 +39,7 @@ class Session(Documents):  # pylint: disable=too-many-ancestors
             logger.warning("the kernel offers no parallel lookups")
         sign(self.mount.store.fd)
         sweep(self.mount.layout)
+        library(self.mount)
         for name in self.mount.store.state.collections:
             self.mount.background.refresh.wake(name)
         self.mount.background.refresh.start(partial(refresh, self.mount))

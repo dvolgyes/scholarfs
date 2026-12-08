@@ -7,6 +7,7 @@ from scholarfs.disk.dump import dump
 from scholarfs.disk.replace import replace
 from scholarfs.store.layout import Layout
 from scholarfs.store.manifest import manifest
+from scholarfs.store.observed import observed
 from scholarfs.store.version import version
 
 
@@ -32,5 +33,5 @@ def shelve(
     if held is not None and old is not None and old.get("sha256") == held:
         assets[f"versions/{version(final, held).name}"] = old
     assets.pop(f"versions/{version(final, str(record['sha256'])).name}", None)
-    assets[final.name] = dict(record)
+    assets[final.name] = observed(final, record)
     replace(layout.file(key, "-manifest.json"), dump(found))
