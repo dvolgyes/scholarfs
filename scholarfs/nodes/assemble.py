@@ -30,6 +30,7 @@ def assemble(
     point: Path,
     background: bool = False,  # prr: noqa: PRR026
     pwc: Client | None = None,
+    hub: Api | None = None,
 ) -> Mount:
     """Return the mount state of the library that ``store`` holds.
 
@@ -40,6 +41,8 @@ def assemble(
         point: The mountpoint; made absolute.
         background: Whether background requests run; they need an API key.
         pwc: The Papers with Code client; ``None`` leaves its root out.
+        hub: The Hugging Face client; it needs ``pwc``, and ``None`` leaves
+            its root out.
 
     Returns:
         The mount state.
@@ -64,5 +67,5 @@ def assemble(
             Planner(settings.recs.recommendation_debounce, active=background),
             Queue(layout.jobs, Planner(0.0, active=background), store.clock),
         ),
-        None if pwc is None else equip(layout, pwc, settings),
+        None if pwc is None else equip(layout, pwc, settings, hub=hub),
     )

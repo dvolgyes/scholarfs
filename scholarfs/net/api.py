@@ -67,6 +67,7 @@ class Api:
         body: object = None,
         headers: dict[str, str] | None = None,
         urgent: bool = True,
+        text: bool = False,
     ) -> Reply:
         """Send one request and return its answer.
 
@@ -78,6 +79,7 @@ class Api:
             headers: Headers of this request only, beside the client's.
             urgent: Whether a filesystem callback waits; such a request
                 goes first and gives up after ``policy.timeout``.
+            text: Whether the body is text; otherwise it must be JSON.
 
         Returns:
             The answer.
@@ -91,7 +93,7 @@ class Api:
         deadline = self.gate.clock() + self.policy.timeout if urgent else None
         for attempt in range(1, self.policy.attempts + 1):
             with self.gate.slot(urgent=urgent, deadline=deadline):
-                outcome = self.send(request, attempt)
+                outcome = self.send(request, attempt, text=text)
             if isinstance(outcome, Reply):
                 return outcome
             if deadline is not None and self.gate.clock() + outcome > deadline:
@@ -99,12 +101,15 @@ class Api:
             self.gate.hold(outcome)
         raise FsError(EIO, f"{method} {path}: no answer after retries")
 
-    def send(self, request: httpx2.Request, attempt: int) -> Reply | float:
+    def send(
+        self, request: httpx2.Request, attempt: int, *, text: bool = False
+    ) -> Reply | float:
         """Send ``request`` once.
 
         Args:
             request: The request.
             attempt: The number of this try, from 1.
+            text: Whether the body is text; otherwise it must be JSON.
 
         Returns:
             The answer, or the seconds to wait before a retry.
@@ -133,7 +138,8 @@ class Api:
             if status not in ANSWERS:
                 raise FsError(EIO, f"{where}: HTTP {status}")
             body = read(response, self.policy.max_bytes)
+            more = response.links.get("next", {}).get("url")
         if body is None:
             raise FsError(EIO, f"{where}: body above {self.policy.max_bytes} bytes")
         self.stats["bytes"] += len(body)
-        return Reply.parse(status, body)
+        return (Reply.text if text else Reply.parse)(status, body, more=more)

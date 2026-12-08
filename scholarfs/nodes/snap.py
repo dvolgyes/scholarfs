@@ -21,6 +21,7 @@ def snap(
     *,
     where: str,
     ttl: float | None = None,
+    host: str = HOST,
 ) -> Snapshot:
     """Return the snapshot in ``path``; fetch it when absent or older than ``ttl``.
 
@@ -34,6 +35,7 @@ def snap(
         fetch: Sends the provider requests.
         where: The mount path, for the journal.
         ttl: Seconds that a snapshot stays fresh; ``graph_ttl`` by default.
+        host: The provider, for the journal.
 
     Returns:
         The snapshot.
@@ -61,5 +63,5 @@ def snap(
     if found.stale:
         own.failures.add(name, found.stale)
         message = f"kept the snapshot of {found.fetched}: {found.stale.message}"
-        mount.journal.add(where, found.stale.code, message, provider=HOST)
+        mount.journal.add(where, found.stale.code, message, provider=host)
     return found

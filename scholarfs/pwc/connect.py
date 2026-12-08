@@ -2,10 +2,8 @@
 
 import httpx2
 
-from scholarfs.net.agent import AGENT
-from scholarfs.net.api import Api
+from scholarfs.net.anonymous import anonymous
 from scholarfs.net.budget import Budget
-from scholarfs.net.gate import Gate
 from scholarfs.net.policy import Policy
 from scholarfs.pwc.client import Client
 from scholarfs.pwc.protocol import BASE
@@ -25,10 +23,4 @@ def connect(
     Returns:
         The client; it has not discovered the server yet.
     """
-    client = httpx2.Client(
-        headers={"User-Agent": AGENT},
-        timeout=policy.timeout,
-        follow_redirects=False,
-        transport=transport,
-    )
-    return Client(Api(BASE, client, Gate(BUDGET), policy=policy))
+    return Client(anonymous(BASE, BUDGET, policy=policy, transport=transport))

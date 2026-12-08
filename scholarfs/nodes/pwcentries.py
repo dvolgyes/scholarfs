@@ -5,6 +5,7 @@ from functools import partial
 from scholarfs.disk.dump import dump
 from scholarfs.nodes.blob import Blob
 from scholarfs.nodes.folder import Child, Folder
+from scholarfs.nodes.hftwin import hftwin
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.pwccontent import pwccontent
 from scholarfs.nodes.pwcfiles import pwcfiles
@@ -39,4 +40,5 @@ def pwcentries(mount: Mount, key: str) -> dict[str, Child]:
         "methods": pwctags(mount, "methods", paper.get("methods")),
         **pwcnear(mount, key),
         "semantic_scholar": Folder(partial(pwcmatched, mount, key)),
+        **hftwin(mount, paper.get("arxiv_id")),
     }

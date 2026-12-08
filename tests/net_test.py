@@ -235,3 +235,25 @@ def test_connect_sends_agent_and_key_and_follows_no_redirect() -> None:
         "x-api-key"
         not in connect(None, transport=httpx2.MockTransport(moved)).client.headers
     )
+
+
+def test_api_keeps_the_next_link_and_reads_text_on_request(fake: Fake) -> None:
+    following = "https://huggingface.co/api/models?cursor=abc"
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        """Return Markdown with a next link."""
+        return httpx2.Response(
+            200, content=b"# Title\n", headers={"Link": f'<{following}>; rel="next"'}
+        )
+
+    api = fake(answer)
+    reply = api.call("GET", "/papers/1.md", text=True)
+    assert (reply.data, reply.more) == ("# Title\n", following)
+    with pytest.raises(FsError) as caught:
+        api.call("GET", "/papers/1.md")
+    assert caught.value.code == EIO
+
+
+def test_api_reply_without_a_link_has_no_next(fake: Fake) -> None:
+    api = fake(lambda _: httpx2.Response(200, json={"id": "1"}))
+    assert api.call("GET", "/x").more is None

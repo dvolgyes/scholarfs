@@ -157,3 +157,31 @@ def test_a_task_dataset_board_ranks_results_with_paper_and_code(point: Path) -> 
     assert (board / first / "code.md").read_text().startswith("# Code: ")
     table = (board / "leaderboard.md").read_text()
     assert "| Rank | Model / harness | Score | Paper | Code |" in table
+
+
+def test_a_hub_paper_reads_its_record_resources_and_markdown(point: Path) -> None:
+    paper = point / "huggingface.co" / "papers" / "2502.14786"
+    name = "hf-2502.14786"
+    assert f"{name}-models.json" in os.listdir(paper)
+    meta = json.loads((paper / f"{name}-metadata.json").read_text())
+    assert (meta["state"], meta["paper"]["id"]) == ("matched", "2502.14786")
+    assert "google-research/big_vision" in (paper / f"{name}-links.md").read_text()
+    models = json.loads((paper / f"{name}-models.json").read_text())
+    assert models["coverage"] == "complete"
+    assert models["count"] >= models["reported_total"] >= 800
+    assert (paper / f"{name}-paper-page.md").read_text().startswith("Title:")
+    page = json.loads((paper / f"{name}-metadata.json").read_text())["paper_page"]
+    assert page["classification"] == "full_text"
+    assert "AI-generated" in (paper / f"{name}-ai-summary.md").read_text()
+    assert os.listdir(point / "huggingface.co" / "papers") == ["2502.14786"]
+
+
+def test_s2_and_catalog_papers_link_to_the_hub(point: Path) -> None:
+    hub = point / "huggingface.co" / "papers" / "1706.03762"
+    os.readlink(point / "paperid" / "ARXIV:1706.03762")
+    assert os.readlink(point / "papers" / T / "huggingface") == str(hub)
+    assert os.readlink(
+        point / "paperswithcode.co" / "papers" / "755" / "huggingface"
+    ) == str(hub)
+    assert "huggingface" in os.listdir(point / "papers" / T)
+    assert "hf-1706.03762-links.md" in os.listdir(hub)

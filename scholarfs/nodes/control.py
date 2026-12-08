@@ -13,6 +13,8 @@ def control(mount: Mount) -> Folder:
     hosts = {HOST: mount.resolver.api.stats}
     if mount.providers is not None:
         hosts["paperswithcode.co"] = mount.providers.pwc.api.stats
+        if mount.providers.hub is not None:
+            hosts["huggingface.co"] = mount.providers.hub.api.stats
     return Folder(
         lambda: {
             "config.json": Blob(dump(mount.settings.flat())),

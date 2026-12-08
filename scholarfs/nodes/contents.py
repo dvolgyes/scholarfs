@@ -5,10 +5,12 @@ from functools import partial
 from scholarfs.graph.views import ENDPOINTS
 from scholarfs.nodes.files import files
 from scholarfs.nodes.folder import Child, Folder
+from scholarfs.nodes.hftwin import hftwin
 from scholarfs.nodes.link import Link
 from scholarfs.nodes.listing import listing
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.relation import relation
+from scholarfs.nodes.s2arxiv import s2arxiv
 from scholarfs.nodes.staging import staging
 from scholarfs.nodes.twin import twin
 from scholarfs.store.staged import staged
@@ -23,7 +25,7 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     Files, scratch files and ``attachments/`` are the same in both. In an
     entry directory, the relationship directories, ``versions`` and
     ``source`` are links to the canonical ones. A matched paper has a
-    ``paperswithcode`` link.
+    ``paperswithcode`` or ``huggingface`` link.
 
     Args:
         mount: The mount.
@@ -54,4 +56,4 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
             found[name] = Folder(
                 partial(listing, base / name, f"{home}/{name}", writable=False)
             )
-    return found | twin(mount, key)
+    return found | twin(mount, key) | hftwin(mount, s2arxiv(mount, key))

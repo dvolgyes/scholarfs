@@ -10,6 +10,7 @@ from scholarfs._vendor.mfusepy import fuse_invalidate_path
 from scholarfs.commands.options import options
 from scholarfs.fs.bridge import Bridge
 from scholarfs.fs.session import Session
+from scholarfs.hf.connect import connect as hubconnect
 from scholarfs.net.policy import Policy
 from scholarfs.nodes.assemble import assemble
 from scholarfs.pwc.connect import connect as mcp
@@ -33,10 +34,15 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
     settings = Settings()
     policy = Policy(timeout=settings.net.request_timeout)
     api = connect(key, policy=policy)
-    pwc = mcp(policy=policy)
     ops = Session(
         assemble(
-            store, api, settings, point=point, background=key is not None, pwc=pwc
+            store,
+            api,
+            settings,
+            point=point,
+            background=key is not None,
+            pwc=mcp(policy=policy),
+            hub=hubconnect(policy=policy),
         ),
         owner=(os.getuid(), os.getgid()),
         mtime=time.time_ns(),
