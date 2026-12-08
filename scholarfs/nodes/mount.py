@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from scholarfs.fs.journal import Journal
 from scholarfs.pdf.fetcher import Fetcher
+from scholarfs.recs.planner import Planner
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
@@ -25,6 +26,7 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     :ivar journal: The errors and warnings of this session.
     :ivar pdfs: Saves remote-only PDFs at their first open.
     :ivar locks: Serialize the updates of each paper.
+    :ivar planner: Schedules the recommendation refreshes.
     """
 
     store: Store
@@ -36,3 +38,4 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     journal: Journal
     pdfs: Fetcher
     locks: Locks
+    planner: Planner

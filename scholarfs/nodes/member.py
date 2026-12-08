@@ -3,8 +3,9 @@
 from scholarfs.nodes.folder import Folder
 from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.paper import paper
+from scholarfs.nodes.suggested import suggested
 from scholarfs.refs.reference import reference
-from scholarfs.state.view import View
+from scholarfs.state.view import Kind, View
 
 
 def member(mount: Mount, shown: View, name: str) -> Folder | None:
@@ -23,9 +24,10 @@ def member(mount: Mount, shown: View, name: str) -> Folder | None:
     """
     ref = reference(name)
     found = ref and mount.resolver.known(ref)
-    state = mount.store.state
-    if not found or shown.label is None:
+    if not found:
         return None
-    if state.label(shown.collection, found) is not shown.label:
-        return None
-    return paper(mount, found, entry=True)
+    if shown.kind is Kind.RECOMMENDATION:
+        listed = found in suggested(mount, shown.collection)[1]
+    else:
+        listed = mount.store.state.label(shown.collection, found) is shown.label
+    return paper(mount, found, entry=True) if listed else None

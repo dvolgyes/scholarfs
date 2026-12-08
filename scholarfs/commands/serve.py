@@ -32,7 +32,7 @@ def serve(store: Store, point: Path, *, key: str | None, foreground: bool) -> No
     settings = Settings()
     api = connect(key, policy=Policy(timeout=settings.net.request_timeout))
     ops = Session(
-        assemble(store, api, settings, point=point),
+        assemble(store, api, settings, point=point, background=key is not None),
         owner=(os.getuid(), os.getgid()),
         mtime=time.time_ns(),
         invalidate=fuse_invalidate_path,

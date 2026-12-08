@@ -3,6 +3,7 @@
 import posixpath
 from collections.abc import Callable
 
+from scholarfs.actions.changed import changed
 from scholarfs.actions.mkdir import mkdir
 from scholarfs.actions.rename import rename
 from scholarfs.actions.rmdir import rmdir
@@ -156,6 +157,9 @@ class Writer(Reader):
     def forget(self, events: list[Event], *running: str) -> None:
         """Make the kernel drop its cache of every path that ``events`` change.
 
+        Each changed collection also gets a recommendation refresh after the
+        debounce time.
+
         Args:
             events: The committed events.
             *running: The paths of the running request; their parents stay.
@@ -164,3 +168,5 @@ class Writer(Reader):
         for path in touched(events):
             if path not in held:
                 self.invalidate(path)
+        for name in changed(events):
+            self.mount.planner.touch(name)

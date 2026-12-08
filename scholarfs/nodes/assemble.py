@@ -8,6 +8,7 @@ from scholarfs.net.api import Api
 from scholarfs.nodes.mount import Mount
 from scholarfs.pdf.fetcher import Fetcher
 from scholarfs.pdf.guarded import Guarded
+from scholarfs.recs.planner import Planner
 from scholarfs.refs.resolver import Resolver
 from scholarfs.search.fetch import fetch
 from scholarfs.search.searches import Searches
@@ -17,7 +18,14 @@ from scholarfs.store.layout import Layout
 from scholarfs.store.locks import Locks
 
 
-def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Mount:
+def assemble(
+    store: Store,
+    api: Api,
+    settings: Settings,
+    *,
+    point: Path,
+    background: bool = False,  # prr: noqa: PRR026
+) -> Mount:
     """Return the mount state of the library that ``store`` holds.
 
     Args:
@@ -25,6 +33,7 @@ def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Moun
         api: The S2 client.
         settings: The settings in effect.
         point: The mountpoint; made absolute.
+        background: Whether background requests run; they need an API key.
 
     Returns:
         The mount state.
@@ -46,4 +55,5 @@ def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Moun
         Journal(),
         Fetcher(settings.net, Guarded(), locks),
         locks,
+        Planner(settings.recs.recommendation_debounce, active=background),
     )
