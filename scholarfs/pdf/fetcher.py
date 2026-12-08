@@ -33,6 +33,7 @@ from scholarfs.store.note import note
 
 HOPS = 5
 PDF = "application/pdf"
+LASTING = frozenset({ENOENT, EACCES})
 
 
 class Fetcher:
@@ -96,7 +97,7 @@ class Fetcher:
             return self.flight.share(remote.key, partial(self.load, layout, remote))
         except FsError as exc:
             self.failures.add(remote.key, exc)
-            state = "unavailable" if exc.code == ENOENT else "failed"
+            state = "unavailable" if exc.code in LASTING else "failed"
             asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
             with self.locks[remote.key]:
                 if not layout.file(remote.key, ".pdf").exists():

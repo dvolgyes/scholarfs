@@ -6,8 +6,8 @@ from scholarfs.graph.cited import cited
 from scholarfs.graph.paged import paged
 from scholarfs.graph.views import REFERENCES
 from scholarfs.nodes.blob import Blob
-from scholarfs.nodes.fetchable import fetchable
 from scholarfs.nodes.mount import Mount
+from scholarfs.nodes.pdfentries import pdfentries
 from scholarfs.nodes.remote import Remote
 from scholarfs.store.known import known
 from scholarfs.store.snapshots import snapshots
@@ -21,8 +21,7 @@ def standins(
     A snapshot is generated from the stub with the bytes that ``save``
     would write. ``<id>-references.bib`` is listed once a page of
     references is saved and built at ``open``, since it reads the record
-    of every cited paper. A PDF is listed from its URL as ``pdf_fetch``
-    allows.
+    of every cited paper. ``pdfentries`` gives the PDF entries.
 
     Args:
         mount: The mount.
@@ -41,6 +40,5 @@ def standins(
         for suffix, (data, _) in snapshots(record).items():
             if key + suffix not in stored:
                 found[key + suffix] = Blob(data, home + key + suffix)
-        if key + ".pdf" not in stored and (remote := fetchable(mount, key, record)):
-            found[key + ".pdf"] = remote
+        found |= pdfentries(mount, key, record, stored)
     return found

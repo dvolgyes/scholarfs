@@ -19,6 +19,7 @@ class Net:
     :ivar pdf_timeout: The longest PDF download.
     :ivar request_timeout: The longest wait of a callback for a provider.
     :ivar failure_ttl: How long a failure answers at once before a retry.
+    :ivar pdf_retry: How long a PDF that failed for good stays withheld.
     """
 
     pdf_fetch: PdfFetch = PdfFetch.OPEN
@@ -26,3 +27,4 @@ class Net:
     pdf_timeout: float = 120.0
     request_timeout: float = 30.0
     failure_ttl: float = 60.0
+    pdf_retry: float = 7 * 86400.0

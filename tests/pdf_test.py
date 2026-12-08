@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from errno import EACCES, EFBIG, EIO, ENOENT, EROFS
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address, ip_address
@@ -15,7 +16,7 @@ from typing import Any
 import pytest
 
 from conftest import Fake
-from fs_test import POINT, Wire, errno_of, label, names, stub
+from fs_test import POINT, Wire, errno_of, label, names, slurp, stub
 from scholarfs.errors import FsError
 from scholarfs.fs.pdfs import Pdfs
 from scholarfs.nodes.assemble import assemble
@@ -239,9 +240,8 @@ def test_a_body_that_is_not_the_whole_pdf_is_not_installed(
     assert not layout.file(KEY, ".pdf").exists()
     assert list(layout.staging.iterdir()) == []
     entry = json.loads(layout.file(KEY, "-manifest.json").read_text())["assets"]
-    assert entry[f"{KEY}.pdf"]["state"] == (
-        "unavailable" if errno == ENOENT else "failed"
-    )
+    lasting = errno in {ENOENT, EACCES}
+    assert entry[f"{KEY}.pdf"]["state"] == ("unavailable" if lasting else "failed")
     assert entry[f"{KEY}.pdf"]["sha256"] is None
 
 
@@ -418,6 +418,57 @@ def test_a_gone_pdf_is_no_longer_listed(ops: Pdfs, server: Server) -> None:
     assert f"{KEY}.pdf" not in names(ops, where)
     paper(ops, server.url("/new.pdf"))
     assert f"{KEY}.pdf" in names(ops, where)
+
+
+def note(ops: Pdfs, where: str) -> str:
+    return slurp(ops, f"{where}/{KEY}-pdf-unavailable.md")[0].decode()
+
+
+@pytest.mark.parametrize(
+    ("route", "reason"),
+    [((403, {}, b""), "HTTP 403"), ((200, {}, b"<html>wait</html>"), "not a PDF")],
+)
+def test_a_refused_pdf_is_hidden_with_its_reason_until_the_retry_time(
+    ops: Pdfs, server: Server, route: Route, reason: str
+) -> None:
+    server.routes["/a.pdf"] = route
+    url = server.url("/a.pdf")
+    where = paper(ops, url)
+    assert errno_of(ops.open, f"{where}/{KEY}.pdf", os.O_RDONLY) == EACCES
+    listed = names(ops, where)
+    assert f"{KEY}.pdf" not in listed
+    assert {f"{KEY}.pdf.url", f"{KEY}-pdf-unavailable.md"} <= set(listed)
+    assert reason in note(ops, where)
+    assert url in note(ops, where)
+    retry = ops.mount.settings.net.pdf_retry
+    ops.mount.store.clock = lambda: datetime.now(UTC) + timedelta(seconds=retry + 60)
+    listed = names(ops, where)
+    assert f"{KEY}.pdf" in listed
+    assert f"{KEY}-pdf-unavailable.md" not in listed
+    assert len(server.seen) == 1
+
+
+def test_a_temporary_failure_keeps_the_pdf_listed(ops: Pdfs, server: Server) -> None:
+    server.routes["/a.pdf"] = (500, {}, b"")
+    where = paper(ops, server.url("/a.pdf"))
+    assert errno_of(ops.open, f"{where}/{KEY}.pdf", os.O_RDONLY) == EIO
+    listed = names(ops, where)
+    assert f"{KEY}.pdf" in listed
+    assert f"{KEY}-pdf-unavailable.md" not in listed
+
+
+def test_the_url_file_names_the_pdf_url_whatever_pdf_fetch_says(
+    ops: Pdfs, server: Server
+) -> None:
+    url = server.url("/a.pdf")
+    where = paper(ops, url)
+    with_policy(ops, PdfFetch.NEVER)
+    assert f"{KEY}.pdf" not in names(ops, where)
+    found = slurp(ops, f"{where}/{KEY}.pdf.url")[0]
+    assert found == f"[InternetShortcut]\nURL={url}\n".encode()
+    stub(ops, {"paperId": KEY, "title": "Remote"})
+    assert f"{KEY}.pdf.url" not in names(ops, where)
+    assert server.seen == []
 
 
 def test_pdf_fetch_decides_which_remote_pdfs_are_listed(

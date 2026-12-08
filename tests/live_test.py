@@ -237,12 +237,21 @@ def test_a_pdf_is_bit_identical_to_curl_and_wget(
         assert fetched(tool, asset["source"], tmp_path / f"{tool}.pdf") == body, tool
 
 
-def test_a_pdf_that_curl_cannot_get_is_refused(point: Path, tmp_path: Path) -> None:
+def test_a_pdf_that_curl_cannot_get_is_refused_and_withheld(
+    point: Path, tmp_path: Path
+) -> None:
     key = resolved(point, "DOI:10.7554%2FeLife.05005")
+    where = point / "papers" / key
     with pytest.raises(PermissionError):
-        (point / "papers" / key / f"{key}.pdf").read_bytes()
+        (where / f"{key}.pdf").read_bytes()
     manifest = tmp_path / "data" / "papers" / key / f"{key}-manifest.json"
     asset = json.loads(manifest.read_text())["assets"][f"{key}.pdf"]
-    assert asset["state"] == "failed"
+    assert asset["state"] == "unavailable"
+    listed = {p.name for p in where.iterdir()}
+    assert f"{key}.pdf" not in listed
+    assert asset["source"] in (where / f"{key}-pdf-unavailable.md").read_text()
+    assert (where / f"{key}.pdf.url").read_text() == (
+        f"[InternetShortcut]\nURL={asset['source']}\n"
+    )
     got = fetched("curl", asset["source"], tmp_path / "curl.bin")
     assert got is None or not got.startswith(b"%PDF-")
