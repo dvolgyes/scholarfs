@@ -7,6 +7,7 @@ from scholarfs.nodes.folder import Child, Folder
 from scholarfs.nodes.link import Link
 from scholarfs.nodes.listing import listing
 from scholarfs.nodes.mount import Mount
+from scholarfs.store.staged import staged
 
 GRAPH = ("references", "cited-by", "authors")
 SHELVES = ("versions", "source")
@@ -30,8 +31,10 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     home = f"/papers/{key}"
     base = mount.layout.papers / key
     found: dict[str, Child] = dict(files(mount, key))
-    rows = partial(listing, base / "attachments", f"{home}/attachments", writable=True)
-    found["attachments"] = Folder(rows, writable=True)
+    notes = base / "attachments"
+    stage = staged(mount.layout, notes)
+    rows = partial(listing, notes, f"{home}/attachments", writable=True, stage=stage)
+    found["attachments"] = Folder(rows, writable=True, disk=notes)
     shelves = [name for name in SHELVES if (base / name).is_dir()]
     for name in (*GRAPH, *shelves):
         if entry:

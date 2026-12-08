@@ -5,6 +5,7 @@ from errno import EBADF, EINVAL, EISDIR, ENOTDIR, EROFS
 from typing import ClassVar
 
 from scholarfs._vendor.mfusepy import FuseOSError, Operations
+from scholarfs.fs.draft import Draft
 from scholarfs.fs.guard import Guard
 from scholarfs.fs.handles import Handles
 from scholarfs.fs.stat import stat
@@ -16,6 +17,7 @@ from scholarfs.nodes.mount import Mount
 from scholarfs.nodes.resolve import resolve
 
 type Entry = tuple[str, dict[str, int], int]
+type Held = tuple[bytes | int | Draft, bool]
 
 
 class Reader(Operations):  # type: ignore[misc]
@@ -28,8 +30,8 @@ class Reader(Operations):  # type: ignore[misc]
     :ivar flag_nullpath_ok: Callbacks by handle accept no path (mfusepy).
     :ivar use_readdir_plus: Listings carry complete attributes (mfusepy).
     :ivar mount: The mount state.
-    :ivar handles: Open files: bytes or the descriptor of a stored file, and
-        whether reads skip the page cache.
+    :ivar handles: Open files: bytes, the descriptor of a stored file or a
+        BibTeX drop, and whether reads skip the page cache.
     :ivar owner: The user and group IDs that own every entry.
     :ivar mtime: The time of generated entries, in nanoseconds.
     """
@@ -38,7 +40,7 @@ class Reader(Operations):  # type: ignore[misc]
     flag_nullpath_ok: ClassVar[bool] = True
     use_readdir_plus: ClassVar[bool] = True
     mount: Mount
-    handles: Handles[tuple[bytes | int, bool]]
+    handles: Handles[Held]
     owner: tuple[int, int]
     mtime: int
 
@@ -184,6 +186,8 @@ class Reader(Operations):  # type: ignore[misc]
             match held[0]:
                 case bytes() as data:
                     return data[offset : offset + size]
+                case Draft(data=data):
+                    return bytes(data[offset : offset + size])
                 case descriptor:
                     return os.pread(descriptor, size, offset)
 

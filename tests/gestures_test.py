@@ -157,7 +157,7 @@ def test_symlink_classifies_and_reads_as_a_link(ops: Writer) -> None:
 def test_symlink_refusals(ops: Writer) -> None:
     ops.mkdir("/collections/retrieval", 0o755)
     view = f"/collections/retrieval/{A}"
-    assert errno_of(ops.symlink, view, "/home/me/refs.bib") == EROFS
+    assert errno_of(ops.symlink, view, "/nonexistent/refs.bib") == ENOENT
     assert errno_of(ops.symlink, f"/search/q/{A}", f"{POINT}/papers/{A}") == EROFS
     other = f"/collections/retrieval/{B}"
     assert errno_of(ops.symlink, other, "../../paperid/DOI:10.1000%2Fa") == EINVAL
