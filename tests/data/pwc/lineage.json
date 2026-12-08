@@ -1,0 +1,12 @@
+{
+  "schema_version": "v1",
+  "paper": {
+    "id": "755",
+    "reference": "1706.03762",
+    "title": "Attention Is All You Need"
+  },
+  "predecessors": [],
+  "successors": [],
+  "coverage": "explicit_catalog_links_only",
+  "coverage_note": "Only explicit catalog relationships are returned; an empty list does not prove that no predecessor or successor exists."
+}

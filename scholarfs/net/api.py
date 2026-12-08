@@ -65,6 +65,7 @@ class Api:
         *,
         params: dict[str, str | int] | None = None,
         body: object = None,
+        headers: dict[str, str] | None = None,
         urgent: bool = True,
     ) -> Reply:
         """Send one request and return its answer.
@@ -74,6 +75,7 @@ class Api:
             path: The path below ``base``, with encoded segments.
             params: The query parameters.
             body: A JSON body, or ``None``.
+            headers: Headers of this request only, beside the client's.
             urgent: Whether a filesystem callback waits; such a request
                 goes first and gives up after ``policy.timeout``.
 
@@ -84,7 +86,7 @@ class Api:
             FsError: ``EIO`` when the retries or the time run out.
         """
         request = self.client.build_request(
-            method, self.base + path, params=params, json=body
+            method, self.base + path, params=params, json=body, headers=headers
         )
         deadline = self.gate.clock() + self.policy.timeout if urgent else None
         for attempt in range(1, self.policy.attempts + 1):

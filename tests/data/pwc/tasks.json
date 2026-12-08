@@ -1,0 +1,134 @@
+{
+  "schema_version": "v1",
+  "items": [],
+  "groups": [
+    {
+      "id": "6",
+      "name": "Audio",
+      "tasks": [
+        {
+          "id": "775",
+          "name": "Audio and Speech Editing",
+          "slug": "audio-editing",
+          "summary": "Audio and speech editing modifies an existing recording according to text instructions or reference audio while preserving attributes outside the requested change.",
+          "level": 0,
+          "area_id": "6",
+          "parent_id": null,
+          "paper_count": 56,
+          "benchmark_count": 3,
+          "url": "https://paperswithcode.co/tasks/audio-editing"
+        },
+        {
+          "id": "1038",
+          "name": "Audio Captioning",
+          "slug": "audio-captioning",
+          "summary": "Audio captioning, also called automated audio captioning, generates a natural-language sentence that describes the content of an audio clip: the sound events, their sources, the acoustic scene and how they relate in time, for example \"a…",
+          "level": 0,
+          "area_id": "6",
+          "parent_id": null,
+          "paper_count": 64,
+          "benchmark_count": 0,
+          "url": "https://paperswithcode.co/tasks/audio-captioning"
+        },
+        {
+          "id": "259",
+          "name": "Audio Classification",
+          "slug": "audio-classification",
+          "summary": "Classification of audio signals into predefined categories such as music genres, environmental sounds, or speaker identification.",
+          "level": 0,
+          "area_id": "6",
+          "parent_id": null,
+          "paper_count": 103,
+          "benchmark_count": 26,
+          "url": "https://paperswithcode.co/tasks/audio-classification"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "name": "General",
+      "tasks": [
+        {
+          "id": "14",
+          "name": "Agents",
+          "slug": "agents",
+          "summary": "AI agents are autonomous software systems that use artificial intelligence to achieve goals and complete tasks on behalf of users, acting independently to perceive their environment, make decisions, and take actions without constant human…",
+          "level": 0,
+          "area_id": "3",
+          "parent_id": null,
+          "paper_count": 2678,
+          "benchmark_count": 61,
+          "url": "https://paperswithcode.co/tasks/agents"
+        },
+        {
+          "id": "317",
+          "name": "Anomaly Detection",
+          "slug": "anomaly-detection",
+          "summary": "Anomaly and out-of-distribution (OOD) detection identifies unusual, novel, or defective inputs in images, video, and other sensor data.",
+          "level": 0,
+          "area_id": "3",
+          "parent_id": null,
+          "paper_count": 699,
+          "benchmark_count": 34,
+          "url": "https://paperswithcode.co/tasks/anomaly-detection"
+        },
+        {
+          "id": "316",
+          "name": "Autonomous Driving",
+          "slug": "autonomous-driving",
+          "summary": "Autonomous driving research covers perception, planning, and control for self-driving vehicles, including bird's-eye-view (BEV) perception, occupancy prediction, end-to-end driving, and ADAS.",
+          "level": 0,
+          "area_id": "3",
+          "parent_id": null,
+          "paper_count": 708,
+          "benchmark_count": 29,
+          "url": "https://paperswithcode.co/tasks/autonomous-driving"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Language",
+      "tasks": [
+        {
+          "id": "957",
+          "name": "AI-Generated Text Detection",
+          "slug": "ai-generated-text-detection",
+          "summary": "AI-generated text detection decides whether a passage was written by a human or produced by a language model, sometimes also attributing it to the source model or locating machine-written spans in mixed human-AI text.",
+          "level": 0,
+          "area_id": "2",
+          "parent_id": null,
+          "paper_count": 195,
+          "benchmark_count": 12,
+          "url": "https://paperswithcode.co/tasks/ai-generated-text-detection"
+        },
+        {
+          "id": "865",
+          "name": "Code Generation",
+          "slug": "code-generation",
+          "summary": "Code generation is the task of writing a self-contained program in a single pass from a specification, such as a natural-language description, a function signature with a docstring, or a design screenshot, with no execution environment or…",
+          "level": 0,
+          "area_id": "2",
+          "parent_id": null,
+          "paper_count": 2232,
+          "benchmark_count": 10,
+          "url": "https://paperswithcode.co/tasks/code-generation"
+        },
+        {
+          "id": "963",
+          "name": "Constituency Parsing",
+          "slug": "constituency-parsing",
+          "summary": "Constituency parsing recovers the phrase-structure tree of a sentence: nested constituents such as noun phrases (NP) and verb phrases (VP) built over the words and their part-of-speech tags.",
+          "level": 0,
+          "area_id": "2",
+          "parent_id": null,
+          "paper_count": 27,
+          "benchmark_count": 1,
+          "url": "https://paperswithcode.co/tasks/constituency-parsing"
+        }
+      ]
+    }
+  ],
+  "next_page": null,
+  "note": null
+}

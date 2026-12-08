@@ -1,0 +1,67 @@
+{
+  "schema_version": "v1",
+  "items": [
+    {
+      "id": "361",
+      "name": "aircr.",
+      "slug": "aircr",
+      "full_name": "FGVC\u0011Aircraft (Fine\u0011Grained Visual Classification of Aircraft)",
+      "description": "FGVC\u0011Aircraft (Fine\u0011Grained Visual Classification of Aircraft) is a benchmark dataset for fine\u0011grained image classification of aircraft. The dataset contains ~10,000 images organized in a three\u0011level hierarchy (manufacturer / family / variant) covering 100 aircraft models (variants) and multiple manufacturers/families. It was introduced to support fine\u0011grained visual categorization research and in",
+      "split": null,
+      "hf_url": "https://huggingface.co/datasets/Voxel51/FGVC-Aircraft",
+      "paper_count": 1
+    },
+    {
+      "id": "3032",
+      "name": "BRACS",
+      "slug": "bracs",
+      "full_name": "BReAst Carcinoma Subtyping dataset",
+      "description": "Public H&E-stained histopathology benchmark for breast carcinoma subtyping, containing 547 whole-slide images and 4,539 regions of interest from 189 patients. It covers benign, malignant, and atypical lesion types with seven subtypes and supports multi-class classification at whole-slide and region-of-interest levels.",
+      "split": null,
+      "hf_url": null,
+      "paper_count": 2
+    },
+    {
+      "id": "591",
+      "name": "Caltech101",
+      "slug": "caltech101",
+      "full_name": "Caltech 101",
+      "description": "Caltech101 is an object image classification benchmark containing images from 101 object categories plus a background category.",
+      "split": null,
+      "hf_url": null,
+      "paper_count": 61
+    },
+    {
+      "id": "3060",
+      "name": "Caltech256",
+      "slug": "caltech256",
+      "full_name": "Caltech 256 Object Category Dataset",
+      "description": "A public image dataset of 30,607 images organized into 256 object categories for object image classification.",
+      "split": null,
+      "hf_url": null,
+      "paper_count": 4
+    },
+    {
+      "id": "3001",
+      "name": "CAMELYON16",
+      "slug": "camelyon16",
+      "full_name": "CAMELYON16 whole-slide lymph-node metastasis detection benchmark",
+      "description": "Whole-slide histopathology benchmark from the CAMELYON16 challenge for detecting metastatic breast cancer in lymph-node tissue sections, with training data from two Dutch medical centers and an independent test set.",
+      "split": null,
+      "hf_url": null,
+      "paper_count": 2
+    },
+    {
+      "id": "857",
+      "name": "CelebA",
+      "slug": "celeba",
+      "full_name": "CelebFaces Attributes Dataset",
+      "description": "CelebA contains 202,599 celebrity face images with attribute labels. Legacy inpainting leaderboards evaluate masked-face completion with FID, LPIPS, PSNR, and SSIM.",
+      "split": null,
+      "hf_url": null,
+      "paper_count": 5
+    }
+  ],
+  "next_page": 2,
+  "note": null
+}

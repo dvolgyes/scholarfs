@@ -1,0 +1,207 @@
+{
+  "schema_version": "v1",
+  "paper": "2502.14786",
+  "evaluation_count": 11,
+  "page": 1,
+  "next_page": null,
+  "evaluations": [
+    {
+      "id": "5104",
+      "model_name": "SigLIP 2 (g/16)",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 88.0
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 2,
+      "task": "Image Classification",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 2
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Table 1 of the SigLIP 2 paper: g/16 model at 384px resolution, sequence length 576, zero-shot image classification on ObjectNet; metric reported as accuracy.",
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-06-18T12:47:16.215744Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "774",
+      "model_name": "SigLIP 2 (L/16) + Cat-Seg",
+      "harness": null,
+      "metrics": {
+        "mIoU": 38.8
+      },
+      "best_metric": "mIoU",
+      "best_rank": 2,
+      "task": "Image segmentation",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "3",
+          "task_name": "Image segmentation",
+          "task_slug": "image-segmentation",
+          "rank": 2
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "SigLIP 2 paper Table 3: L/16 backbone with Cat-Seg open-vocabulary segmentation (trained on COCO-Stuff-164k), evaluated on ADE20K A-150; mIoU.",
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:37:44.024929Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "776",
+      "model_name": "SigLIP 2 (So/14) + OWL-ViT",
+      "harness": null,
+      "metrics": {
+        "mAP (rare)": 42.3
+      },
+      "best_metric": "mAP (rare)",
+      "best_rank": 2,
+      "task": "Object Detection",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "2",
+          "task_name": "Object Detection",
+          "task_slug": "object-detection",
+          "rank": 2
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "SigLIP 2 paper Table 4: So/14 fine-tuned for open-vocabulary detection via OWL-ViT; LVIS rare-category AP.",
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-06-18T12:47:16.215744Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "771",
+      "model_name": "SigLIP 2 (g/16)",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 85.0
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 3,
+      "task": "Image Classification",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 3
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": null,
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "775",
+      "model_name": "SigLIP 2 (So/14) + OWL-ViT",
+      "harness": null,
+      "metrics": {
+        "mAP": 45.2
+      },
+      "best_metric": "mAP",
+      "best_rank": 3,
+      "task": "Object Detection",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "2",
+          "task_name": "Object Detection",
+          "task_slug": "object-detection",
+          "rank": 3
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "SigLIP 2 paper Table 4: So/14 fine-tuned for open-vocabulary detection via OWL-ViT; COCO AP.",
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:37:43.922209Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "5102",
+      "model_name": "SigLIP 2 (g/16)",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 79.8
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 12,
+      "task": "Image Classification",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 12
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Table 1 of the SigLIP 2 paper: g/16 model at 384px resolution, sequence length 576, zero-shot image classification on ImageNet V2; metric reported as accuracy.",
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-12-01T17:14:46.127637Z",
+      "uses_additional_data": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": "v1",
+  "items": [
+    {
+      "id": "112",
+      "name": "Large language model (LLM)",
+      "slug": "large-language-model-llm",
+      "full_name": "Large language model (LLM)",
+      "summary": "A large language model (LLM) is an advanced artificial intelligence (AI) system that learns to understand, generate, and process human language by being trained on vast amounts of text data.",
+      "introduced_year": null,
+      "source_paper_id": null,
+      "paper_count": 35784,
+      "url": "https://paperswithcode.co/methods/large-language-model-llm"
+    },
+    {
+      "id": "2",
+      "name": "Transformer",
+      "slug": "transformer",
+      "full_name": "Transformer",
+      "summary": "A Transformer is a model architecture that eschews recurrence and instead relies entirely on an attention mechanism to draw global dependencies between input and output.",
+      "introduced_year": 2017,
+      "source_paper_id": "755",
+      "paper_count": 19757,
+      "url": "https://paperswithcode.co/methods/transformer"
+    },
+    {
+      "id": "1",
+      "name": "Multi-head attention",
+      "slug": "multi-head-attention",
+      "full_name": "Multi-head attention",
+      "summary": "Multi-head attention is a method introduced in the original \"Attention is All You Need\" paper which powers the Transformer.",
+      "introduced_year": 2017,
+      "source_paper_id": "755",
+      "paper_count": 15375,
+      "url": "https://paperswithcode.co/methods/multi-head-attention"
+    },
+    {
+      "id": "14",
+      "name": "CLIP",
+      "slug": "clip",
+      "full_name": "Contrastive Language-Image Pre-training (CLIP)",
+      "summary": "Contrastive Language-Image Pre-training (CLIP), consisting of a simplified version of ConVIRT trained from scratch, is an efficient method of image representation learning from natural language supervision. , CLIP jointly trains an image…",
+      "introduced_year": 2021,
+      "source_paper_id": "5108",
+      "paper_count": 15106,
+      "url": "https://paperswithcode.co/methods/clip"
+    },
+    {
+      "id": "162",
+      "name": "GPT-4",
+      "slug": "gpt-4",
+      "full_name": "GPT-4",
+      "summary": "GPT-4 is OpenAI's multimodal large language model described in the GPT-4 Technical Report.",
+      "introduced_year": 2023,
+      "source_paper_id": "13791",
+      "paper_count": 13620,
+      "url": "https://paperswithcode.co/methods/gpt-4"
+    },
+    {
+      "id": "160",
+      "name": "Fine-tuning",
+      "slug": "fine-tuning",
+      "full_name": "Fine-tuning",
+      "summary": "Fine-tuning is a machine learning process where a pre-trained model is further trained on a smaller, task-specific dataset to adapt its general knowledge to a new, related task.",
+      "introduced_year": null,
+      "source_paper_id": null,
+      "paper_count": 13561,
+      "url": "https://paperswithcode.co/methods/fine-tuning"
+    }
+  ],
+  "next_page": 2
+}

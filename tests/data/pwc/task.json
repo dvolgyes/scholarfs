@@ -1,0 +1,109 @@
+{
+  "schema_version": "v1",
+  "task": {
+    "id": "1",
+    "name": "Image Classification",
+    "slug": "image-classification",
+    "description": "Image Classification is a fundamental task in computer vision that aims to assign a label or class to an entire image. The goal is to train a model that can recognize and categorize images into predefined classes.",
+    "paper_count": 3543,
+    "area": {
+      "id": "1",
+      "name": "Vision"
+    },
+    "parents": [],
+    "children": [
+      {
+        "id": "816",
+        "name": "Domain Generalization",
+        "slug": "domain-generalization"
+      },
+      {
+        "id": "896",
+        "name": "Few-Shot Class-Incremental Learning",
+        "slug": "few-shot-class-incremental-learning"
+      },
+      {
+        "id": "1016",
+        "name": "Few-Shot Image Classification",
+        "slug": "few-shot-image-classification"
+      },
+      {
+        "id": "998",
+        "name": "Fine-Grained Image Classification",
+        "slug": "fine-grained-image-classification"
+      },
+      {
+        "id": "1063",
+        "name": "Image Clustering",
+        "slug": "image-clustering"
+      },
+      {
+        "id": "1017",
+        "name": "Long-Tailed Recognition",
+        "slug": "long-tailed-recognition"
+      }
+    ],
+    "benchmarks": [
+      {
+        "id": "3510",
+        "name": "CIFAR-10 (frozen-feature probe)",
+        "slug": "cifar-10-frozen-feature-probe",
+        "full_name": "CIFAR-10 (frozen-feature probe)",
+        "description": "Top-1 accuracy of a linear, logistic-regression, attentive or SVM probe trained on the full CIFAR-10 training labels on top of a frozen pretrained encoder. Not comparable with end-to-end fine-tuned or from-scratch classifiers on the main CIFAR-10 board.",
+        "split": "Test — frozen backbone, linear/attentive/SVM probe trained on CIFAR-10 labels",
+        "hf_url": "https://huggingface.co/datasets/uoft-cs/cifar10",
+        "paper_count": 18
+      },
+      {
+        "id": "268",
+        "name": "ObjectNet",
+        "slug": "objectnet",
+        "full_name": "ObjectNet: A large-scale bias-controlled dataset for pushing the limits of object recognition models",
+        "description": "ObjectNet is a bias-controlled, real-world out-of-distribution test set for object recognition designed to evaluate robustness of object classification models. By design it controls for common dataset biases (background, rotation, and viewpoint) and was collected via a crowdsourced, highly-automated image-capture and annotation pipeline. The dataset contains roughly 50,000 high-resolution images a",
+        "split": null,
+        "hf_url": "https://hf.co/datasets/timm/objectnet",
+        "paper_count": 22
+      },
+      {
+        "id": "3447",
+        "name": "ImageNet (k-NN)",
+        "slug": "imagenet-k-nn",
+        "full_name": "ImageNet (k-NN)",
+        "description": "Top-1 accuracy of training-free k-nearest-neighbour classification using frozen encoder features, with the ImageNet-1k training set as the reference bank. The underlying data is the ImageNet ILSVRC-2012 (ImageNet-1k) 1,000-class validation set; the ILSVRC source paper describes the dataset, not this evaluation protocol. ",
+        "split": "Validation — k-nearest-neighbour classification on frozen features",
+        "hf_url": "https://huggingface.co/datasets/ILSVRC/imagenet-1k",
+        "paper_count": 10
+      },
+      {
+        "id": "229",
+        "name": "ImageNet Real",
+        "slug": "imagenet-real",
+        "full_name": "ImageNet ReaL (Reassessed ImageNet Real Labels)",
+        "description": "ImageNet ReaL (often written ImageNet-ReaL) is the set of cleaned-up/reassessed labels for the ImageNet ILSVRC2012 validation split produced by Beyer et al. (2020) to provide a more reliable evaluation benchmark. The authors collected new human annotations for the original 50,000 validation images (the ILSVRC2012 val split), allowed discovery of valid multi-labels and corrected many original label",
+        "split": null,
+        "hf_url": "https://huggingface.co/datasets/imagenet-real",
+        "paper_count": 22
+      },
+      {
+        "id": "3586",
+        "name": "Imagenette",
+        "slug": "imagenette",
+        "full_name": "Imagenette ten-class ImageNet subset",
+        "description": "A public ten-class subset of ImageNet maintained by fastai for rapid image-classification experiments. The official release provides imagenette2 full-size and resized variants, with a standard train/validation organization and optional noisy-label annotations.",
+        "split": null,
+        "hf_url": null,
+        "paper_count": 11
+      },
+      {
+        "id": "3446",
+        "name": "ImageNet (frozen-feature probe)",
+        "slug": "imagenet-frozen-feature-probe",
+        "full_name": "ImageNet (frozen-feature probe)",
+        "description": "Top-1 accuracy of a linear or attentive probe trained on the full ImageNet-1k training labels on top of a frozen pretrained encoder (the standard self-supervised and foundation-model representation evaluation). Rows are not comparable with end-to-end fine-tuned classifiers on the main ImageNet board. The underlying data is the ImageNet ILSVRC-2012 (ImageNet-1k) 1,000-class validation set; the ILSV",
+        "split": "Validation — frozen backbone, linear or attentive probe trained on IN-1k labels",
+        "hf_url": "https://huggingface.co/datasets/ILSVRC/imagenet-1k",
+        "paper_count": 50
+      }
+    ]
+  }
+}

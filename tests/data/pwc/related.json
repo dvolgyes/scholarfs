@@ -1,0 +1,74 @@
+{
+  "schema_version": "v1",
+  "items": [
+    {
+      "id": "227",
+      "arxiv_id": "1508.04025",
+      "title": "Effective Approaches to Attention-based Neural Machine Translation",
+      "authors": ["Minh-Thang Luong", "Hieu Pham", "Christopher D. Manning"],
+      "published": "2015-08-17",
+      "citation_count": 8678,
+      "url": "https://arxiv.org/abs/1508.04025v5",
+      "has_official_implementation": false,
+      "code_repository_count": 44
+    },
+    {
+      "id": "1612",
+      "arxiv_id": "1811.04716",
+      "title": "Input Combination Strategies for Multi-Source Transformer Decoder",
+      "authors": ["Jindřich Libovický", "Jindřich Helcl", "David Mareček"],
+      "published": "2018-11-12",
+      "citation_count": 76,
+      "url": "https://arxiv.org/abs/1811.04716",
+      "has_official_implementation": false,
+      "code_repository_count": 0
+    },
+    {
+      "id": "1137",
+      "arxiv_id": "1803.02155",
+      "title": "Self-Attention with Relative Position Representations",
+      "authors": ["Peter Shaw", "Jakob Uszkoreit", "Ashish Vaswani"],
+      "published": "2018-03-06",
+      "citation_count": 3065,
+      "url": "https://arxiv.org/abs/1803.02155v2",
+      "has_official_implementation": true,
+      "code_repository_count": 13
+    },
+    {
+      "id": "679",
+      "arxiv_id": "1704.06567",
+      "title": "Attention Strategies for Multi-Source Sequence-to-Sequence Learning",
+      "authors": ["Jindřich Libovický", "Jindřich Helcl"],
+      "published": "2017-04-21",
+      "citation_count": 195,
+      "url": "https://arxiv.org/abs/1704.06567",
+      "has_official_implementation": true,
+      "code_repository_count": 1
+    },
+    {
+      "id": "1430",
+      "arxiv_id": "1808.03867",
+      "title": "Pervasive Attention: 2D Convolutional Neural Networks for Sequence-to-Sequence Prediction",
+      "authors": ["Maha Elbayad", "Laurent Besacier", "Jakob Verbeek"],
+      "published": "2018-08-11",
+      "citation_count": 84,
+      "url": "https://arxiv.org/abs/1808.03867v3",
+      "has_official_implementation": true,
+      "code_repository_count": 3
+    },
+    {
+      "id": "909",
+      "arxiv_id": "1710.03743",
+      "title": "Confidence through Attention",
+      "authors": ["Matīss Rikters", "Mark Fishel"],
+      "published": "2017-10-10",
+      "citation_count": 28,
+      "url": "https://arxiv.org/abs/1710.03743",
+      "has_official_implementation": true,
+      "code_repository_count": 3
+    }
+  ],
+  "next_page": null,
+  "note": null,
+  "available_at": null
+}

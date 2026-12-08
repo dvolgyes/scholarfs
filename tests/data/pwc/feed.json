@@ -1,0 +1,107 @@
+{
+  "schema_version": "v1",
+  "items": [
+    {
+      "id": "133756",
+      "arxiv_id": "2611.25476",
+      "title": "WeightCode: Installing New Capabilities into Neural Networks via Weight-Space Programming",
+      "authors": [
+        "Bo Li",
+        "Taoyong Cui",
+        "Bob Zhang",
+        "Mengran Li",
+        "Chengyang Zhang",
+        "Yang Zhang"
+      ],
+      "published": "2026-11-19",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2611.25476",
+      "has_official_implementation": true,
+      "code_repository_count": 1
+    },
+    {
+      "id": "133654",
+      "arxiv_id": "2611.26408",
+      "title": "Training Vision Models for LLM-Driven Weight-Space Programming",
+      "authors": ["Timo Ropinski", "Sebastian Kranz"],
+      "published": "2026-11-19",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/2611.26408",
+      "has_official_implementation": false,
+      "code_repository_count": 0
+    },
+    {
+      "id": "133482",
+      "arxiv_id": "2611.20992",
+      "title": "MedJev: A System One Vision-Language Decision Model for Fast and Effective Medical Image Understanding",
+      "authors": [
+        "Fan zhang",
+        "Hao Wu",
+        "Jinyang Wu",
+        "Hongyu Qu",
+        "Zheng Lian",
+        "Dongfu Yin"
+      ],
+      "published": "2026-11-16",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/2611.20992",
+      "has_official_implementation": true,
+      "code_repository_count": 1
+    },
+    {
+      "id": "134650",
+      "arxiv_id": "2612.06223",
+      "title": "Scaling Laws for End-to-End LeVJEPA Pretraining: Compute- and Data-Efficient Representation Learning",
+      "authors": [
+        "Andy Zeyi Liu",
+        "Haoran Sun",
+        "Yagiz Devre",
+        "Lukas Kuhn",
+        "Michael Li",
+        "Lucas Maes"
+      ],
+      "published": "2026-12-03",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2612.06223v2",
+      "has_official_implementation": false,
+      "code_repository_count": 0
+    },
+    {
+      "id": "134592",
+      "arxiv_id": "2611.35696",
+      "title": "One2multi Learning",
+      "authors": [
+        "Heng Tian",
+        "Dequan Gong",
+        "Tingyi Chen",
+        "Shaobo Ma",
+        "Su Liu",
+        "Fubo Zhang"
+      ],
+      "published": "2026-11-26",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2611.35696",
+      "has_official_implementation": true,
+      "code_repository_count": 1
+    },
+    {
+      "id": "134514",
+      "arxiv_id": "2612.02323",
+      "title": "A transductive framework for boosting zero-shot out-of-distribution detection",
+      "authors": [
+        "Matheus V. Todescato",
+        "Galadrielle Humblot-Renaux",
+        "Thomas B. Moeslund",
+        "Joel L. Carbonera"
+      ],
+      "published": "2026-12-01",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2612.02323",
+      "has_official_implementation": true,
+      "code_repository_count": 1
+    }
+  ],
+  "next_page": 2,
+  "note": null,
+  "available_at": null
+}

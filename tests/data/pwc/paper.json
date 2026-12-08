@@ -1,0 +1,87 @@
+{
+  "schema_version": "v1",
+  "paper": {
+    "id": "755",
+    "arxiv_id": "1706.03762",
+    "title": "Attention Is All You Need",
+    "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experi",
+    "authors": [
+      "Ashish Vaswani",
+      "Noam Shazeer",
+      "Niki Parmar",
+      "Jakob Uszkoreit",
+      "Llion Jones",
+      "Aidan N. Gomez"
+    ],
+    "published": "2017-06-12",
+    "citation_count": 206664,
+    "url": "https://arxiv.org/abs/1706.03762v7",
+    "pdf_url": "https://arxiv.org/pdf/1706.03762v7.pdf",
+    "code_repository_count": 593,
+    "tasks": [
+      {
+        "id": "963",
+        "name": "Constituency Parsing",
+        "slug": "constituency-parsing"
+      },
+      {
+        "id": "5",
+        "name": "Language Modeling",
+        "slug": "language-modeling"
+      },
+      {
+        "id": "6",
+        "name": "Machine Translation",
+        "slug": "machine-translation"
+      }
+    ],
+    "methods": [
+      {
+        "id": "50",
+        "name": "Adam",
+        "slug": "adam"
+      },
+      {
+        "id": "130",
+        "name": "BLEU",
+        "slug": "bleu"
+      },
+      {
+        "id": "6",
+        "name": "BPE",
+        "slug": "bpe"
+      },
+      {
+        "id": "154",
+        "name": "CNN",
+        "slug": "cnn"
+      },
+      {
+        "id": "5",
+        "name": "Convolution",
+        "slug": "convolution"
+      },
+      {
+        "id": "4",
+        "name": "Dropout",
+        "slug": "dropout"
+      }
+    ],
+    "repositories": [
+      {
+        "url": "https://github.com/tensorflow/tensor2tensor",
+        "is_official": true
+      }
+    ],
+    "project_pages": [],
+    "hf_models": [],
+    "hf_datasets": [],
+    "hf_spaces": [],
+    "x_threads": []
+  },
+  "evaluation_count": null,
+  "evaluations": null,
+  "in_catalog": true,
+  "note": null,
+  "available_at": null
+}

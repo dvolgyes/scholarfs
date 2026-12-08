@@ -1,0 +1,118 @@
+{
+  "schema_version": "v1",
+  "paper": {
+    "id": "44687",
+    "arxiv_id": "2502.14786",
+    "title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+    "abstract": "We introduce SigLIP 2, a family of new multilingual vision-language encoders that build on the success of the original SigLIP. In this second iteration, we extend the original image-text training objective with several prior, independently developed techniques into a unified recipe -- this includes captioning-based pretraining, self-supervised losses (self-distillation, masked prediction) and onli",
+    "authors": [
+      "Michael Tschannen",
+      "Alexey Gritsenko",
+      "Xiao Wang",
+      "Muhammad Ferjad Naeem",
+      "Ibrahim Alabdulmohsin",
+      "Nikhil Parthasarathy"
+    ],
+    "published": "2025-02-20",
+    "citation_count": 1724,
+    "url": "https://arxiv.org/abs/2502.14786",
+    "pdf_url": "https://arxiv.org/pdf/2502.14786.pdf",
+    "code_repository_count": 3,
+    "tasks": [
+      {
+        "id": "1",
+        "name": "Image Classification",
+        "slug": "image-classification"
+      },
+      {
+        "id": "974",
+        "name": "Image-Text Retrieval",
+        "slug": "image-text-retrieval"
+      },
+      {
+        "id": "8",
+        "name": "Image Understanding",
+        "slug": "image-understanding"
+      },
+      {
+        "id": "5",
+        "name": "Language Modeling",
+        "slug": "language-modeling"
+      },
+      {
+        "id": "2",
+        "name": "Object Detection",
+        "slug": "object-detection"
+      },
+      {
+        "id": "23",
+        "name": "Retrieval",
+        "slug": "retrieval"
+      }
+    ],
+    "methods": [
+      {
+        "id": "140",
+        "name": "AdamW",
+        "slug": "adamw"
+      },
+      {
+        "id": "38",
+        "name": "DINO",
+        "slug": "dino"
+      },
+      {
+        "id": "2071",
+        "name": "Gemma",
+        "slug": "gemma"
+      },
+      {
+        "id": "1453",
+        "name": "Gemma 2",
+        "slug": "gemma-2"
+      },
+      {
+        "id": "103",
+        "name": "Pre-training",
+        "slug": "pre-training"
+      },
+      {
+        "id": "1393",
+        "name": "Self-Distillation (SD)",
+        "slug": "self-distillation-sd"
+      }
+    ],
+    "repositories": [
+      {
+        "url": "https://github.com/google-research/big_vision",
+        "is_official": true
+      },
+      {
+        "url": "https://github.com/huggingface/transformers",
+        "is_official": false
+      },
+      {
+        "url": "https://github.com/sgl-project/sglang",
+        "is_official": false
+      }
+    ],
+    "project_pages": [
+      "https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md"
+    ],
+    "hf_models": [],
+    "hf_datasets": [],
+    "hf_spaces": [],
+    "x_threads": [
+      {
+        "url": "https://x.com/XiaohuaZhai/status/1892830768197751107",
+        "author": "Xiaohua Zhai",
+        "handle": "XiaohuaZhai"
+      }
+    ]
+  },
+  "evaluation_count": null,
+  "evaluations": null,
+  "in_catalog": true,
+  "note": null,
+  "available_at": null
+}

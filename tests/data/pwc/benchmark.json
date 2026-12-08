@@ -1,0 +1,222 @@
+{
+  "schema_version": "v1",
+  "benchmark": {
+    "id": "3448",
+    "name": "ImageNet (zero-shot)",
+    "slug": "imagenet-zero-shot",
+    "full_name": "ImageNet (zero-shot)",
+    "description": "Top-1 accuracy without any ImageNet training labels: CLIP-style zero-shot classification from class names or text prompts, including label-free test-time adaptation of such models. The underlying data is the ImageNet ILSVRC-2012 (ImageNet-1k) 1,000-class validation set; the ILSVRC source paper describes the dataset, not this evaluation protocol. ",
+    "split": "Validation — zero-shot, no ImageNet training labels (incl. label-free test-time adaptation)",
+    "hf_url": "https://huggingface.co/datasets/ILSVRC/imagenet-1k",
+    "paper_count": 39
+  },
+  "evaluation_count": 39,
+  "matched_count": 25,
+  "evaluations": [
+    {
+      "id": "7787",
+      "model_name": "PE-Core G",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 85.4
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 1,
+      "task": "Image Classification",
+      "paper_id": "47877",
+      "paper_title": "Perception Encoder: The best visual embeddings are not at the output of the network",
+      "paper_arxiv_id": "2504.13181",
+      "paper_published": "2025-04-17",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 1
+        }
+      ],
+      "is_open": true,
+      "num_parameters": 1900000000,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Table 5 zero-shot classification; PE_core G with 22M video finetuning; ImageNet val. Source: arXiv https://arxiv.org/abs/2504.13181.",
+      "source_url": "https://arxiv.org/pdf/2504.13181.pdf",
+      "code_url": "https://github.com/facebookresearch/perception_models",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "37914",
+      "model_name": "UNIALIGN",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 85.3
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 2,
+      "task": "Image Classification",
+      "paper_id": "120585",
+      "paper_title": "UNIALIGN: Scaling Multimodal Alignment within One Unified Model",
+      "paper_arxiv_id": null,
+      "paper_published": "2025-06-11",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 2
+        }
+      ],
+      "is_open": true,
+      "num_parameters": 7800000,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Zero-shot image classification on ImageNet-1K validation (50,000 images), using the unified UNIALIGN ViT-B model; source reports 85.3% top-1 accuracy. The configured leaderboard metric is Accuracy on a 0-100 scale.",
+      "source_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Zhou_UNIALIGN_Scaling_Multimodal_Alignment_within_One_Unified_Model_CVPR_2025_paper.html",
+      "code_url": "https://github.com/nust-machine-intelligence-laboratory/unialign",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "771",
+      "model_name": "SigLIP 2 (g/16)",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 85.0
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 3,
+      "task": "Image Classification",
+      "paper_id": "44687",
+      "paper_title": "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features",
+      "paper_arxiv_id": "2502.14786",
+      "paper_published": "2025-02-20",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 3
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": null,
+      "source_url": "https://arxiv.org/abs/2502.14786",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "6400",
+      "model_name": "SigLIP SO",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 83.2
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 4,
+      "task": "Image Classification",
+      "paper_id": "14181",
+      "paper_title": "Sigmoid Loss for Language Image Pre-Training",
+      "paper_arxiv_id": "2303.15343",
+      "paper_published": "2023-03-27",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 4
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Paper Table 3 public-model comparison: SigLIP with Shape-Optimized 400M ViT image encoder, 729 image patches, evaluated zero-shot on ImageNet-1k validation; metric is top-1 accuracy. Section 4.6 describes scaled training on WebLI for 40B examples at batch size 32k plus 5B examples at target resolution. Source reports 400M for the image encoder architecture, but not the full vision-language model t",
+      "source_url": "https://arxiv.org/abs/2303.15343",
+      "code_url": "https://github.com/google-research/big_vision",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "36843",
+      "model_name": "CURE",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 82.43
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 5,
+      "task": "Image Classification",
+      "paper_id": "119622",
+      "paper_title": "CURE: Cumulative Knowledge Reuse for Efficient Device-Server Hybrid Inference in Vision-Language Models",
+      "paper_arxiv_id": null,
+      "paper_published": "2026-09-08",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 5
+        }
+      ],
+      "is_open": true,
+      "num_parameters": null,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "CURE cumulative knowledge reuse for device-server hybrid inference; MobileCLIP2-B on device and EVA-CLIP-18B server-side VLM, default zero-shot class-name prompt, overall top-1 accuracy on the ImageNet-1k test stream, averaged over five random seeds.",
+      "source_url": "https://eccv.ecva.net/virtual/2026/poster/5036",
+      "code_url": "https://github.com/kaist-dmlab/cure",
+      "hf_model_url": null,
+      "updated_at": "2026-11-17T14:03:28.644762Z",
+      "uses_additional_data": false
+    },
+    {
+      "id": "51572",
+      "model_name": "Mistral Multimodal Embed",
+      "harness": null,
+      "metrics": {
+        "Accuracy": 82.3
+      },
+      "best_metric": "Accuracy",
+      "best_rank": 6,
+      "task": "Image Classification",
+      "paper_id": "134216",
+      "paper_title": "Clipstral: Image, Video, and Multilingual Text Embedder",
+      "paper_arxiv_id": "2611.40240",
+      "paper_published": "2026-11-30",
+      "rank_scopes": [
+        {
+          "task_id": "1",
+          "task_name": "Image Classification",
+          "task_slug": "image-classification",
+          "rank": 6
+        }
+      ],
+      "is_open": true,
+      "num_parameters": 1241620225,
+      "split": null,
+      "shots": null,
+      "evaluation_protocol": "Zero-shot classification with CLIP prompt ensembles; best result per dataset over 224, 336, 672 and 1036 px and three input transforms.",
+      "source_url": "https://arxiv.org/pdf/2611.40240.pdf",
+      "code_url": "https://github.com/mistralai/mistral-multimodal-embed",
+      "hf_model_url": "https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B",
+      "updated_at": "2026-12-01T09:58:03.921405Z",
+      "uses_additional_data": false
+    }
+  ],
+  "metric_directions": {
+    "Accuracy": "higher"
+  },
+  "page": 1,
+  "next_page": 2,
+  "metric_note": null,
+  "ranking_note": "Ranks are scoped by task and are not necessarily comparable across rank_scopes."
+}
