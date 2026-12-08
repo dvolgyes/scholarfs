@@ -22,11 +22,11 @@ class Editor(Tree):
     when it is closed and is not kept.
 
     :ivar drafts: The drops open now, by mount path.
-    :ivar lock: Guards ``drafts``.
+    :ivar mutex: Guards ``drafts``; not ``lock``, which names a callback.
     """
 
     drafts: dict[str, Draft]
-    lock: threading.Lock
+    mutex: threading.Lock
 
     def __init__(
         self,
@@ -46,11 +46,11 @@ class Editor(Tree):
         """
         super().__init__(mount, owner=owner, mtime=mtime, invalidate=invalidate)
         self.drafts = {}
-        self.lock = threading.Lock()
+        self.mutex = threading.Lock()
 
     def draft(self, path: str | None) -> Draft | None:
         """Return the drop open at ``path``, if any."""
-        with self.lock:
+        with self.mutex:
             return self.drafts.get(path) if path else None
 
     def getattr(
@@ -96,7 +96,7 @@ class Editor(Tree):
                     dest.target()
                     limit = self.mount.settings.limits.bibtex_max_bytes
                     draft = Draft(dest, path, limit=limit)
-                    with self.lock:
+                    with self.mutex:
                         self.drafts[path] = draft
                     return self.handles.add((draft, False))
         return super().create(path, mode, fi)
@@ -130,7 +130,7 @@ class Editor(Tree):
         """
         match self.handles.get(fh):
             case (Draft() as draft, _):
-                with self.lock:
+                with self.mutex:
                     if self.drafts.get(draft.path) is draft:
                         del self.drafts[draft.path]
         return super().release(path, fh)

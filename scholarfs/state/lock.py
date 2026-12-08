@@ -2,10 +2,10 @@
 
 import fcntl
 import os
-import socket
 from pathlib import Path
 
 from scholarfs.state.failure import LibraryError
+from scholarfs.state.sign import sign
 
 
 def lock(root: Path) -> int:
@@ -31,6 +31,5 @@ def lock(root: Path) -> int:
         os.close(fd)
         holder = path.read_text(errors="replace").strip() or "an unknown process"
         raise LibraryError(f"{root} is in use by {holder}") from None
-    os.ftruncate(fd, 0)
-    os.write(fd, f"pid {os.getpid()} on {socket.gethostname()}\n".encode())
+    sign(fd)
     return fd
