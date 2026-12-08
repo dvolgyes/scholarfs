@@ -25,6 +25,7 @@ from scholarfs.pdf.spooled import Spooled
 from scholarfs.pdf.target import target
 from scholarfs.settings.net import Net
 from scholarfs.stamp import stamp
+from scholarfs.store.alternate import alternate
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
 from scholarfs.store.locks import Locks
@@ -110,8 +111,9 @@ class Fetcher:
     def load(self, layout: Layout, remote: Remote) -> Path:
         """Download, check and install the PDF of ``remote``.
 
-        A copy that the reader selected during the download stays, and the
-        download is discarded.
+        A copy that the reader selected during the download stays. A
+        download with other bytes is kept in ``versions/``; equal bytes are
+        discarded.
 
         Args:
             layout: The library paths.
@@ -130,16 +132,16 @@ class Fetcher:
                 body = self.download(remote.url, out)
                 out.flush()
                 os.fsync(out.fileno())
+            asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
+            record = asset.entry(body.size, body.digest)
             with self.locks[remote.key]:
                 if final.exists():
+                    alternate(layout, final, staged, record)
                     return final
                 final.parent.mkdir(parents=True, exist_ok=True)
                 staged.replace(final)
                 sync(final.parent)
-                asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
-                note(
-                    layout, remote.key, final.name, asset.entry(body.size, body.digest)
-                )
+                note(layout, remote.key, final.name, record)
         logger.info("saved the PDF of {}: {} bytes", remote.key, body.size)
         return final
 

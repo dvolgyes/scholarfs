@@ -1,4 +1,5 @@
 import dataclasses
+import hashlib
 import io
 import json
 import os
@@ -31,6 +32,7 @@ from scholarfs.settings.net import Net, PdfFetch
 from scholarfs.state.store import Store
 from scholarfs.store.layout import Layout
 from scholarfs.store.locks import Locks
+from scholarfs.store.version import version
 
 KEY = "d" * 40
 PDF = b"%PDF-1.7\n" + b"x" * 4000 + b"\n%%EOF\n"
@@ -301,9 +303,16 @@ def test_concurrent_opens_share_one_download(tmp_path: Path, server: Server) -> 
     assert len(server.seen) == 1
 
 
-@pytest.mark.parametrize("route", [(200, {}, PDF), (404, {}, b"")])
+@pytest.mark.parametrize(
+    ("route", "mine", "kept"),
+    [
+        ((200, {}, PDF), b"mine", True),
+        ((200, {}, PDF), PDF, False),
+        ((404, {}, b""), b"mine", False),
+    ],
+)
 def test_a_copy_the_reader_selects_during_a_download_stays(
-    tmp_path: Path, server: Server, route: Route
+    tmp_path: Path, server: Server, route: Route, mine: bytes, kept: bool
 ) -> None:
     server.routes["/a.pdf"] = route
     server.delay = 0.3
@@ -324,12 +333,24 @@ def test_a_copy_the_reader_selects_during_a_download_stays(
     final = layout.file(KEY, ".pdf")
     final.parent.mkdir(parents=True)
     with pdfs.locks[KEY]:
-        final.write_bytes(b"mine")
+        final.write_bytes(mine)
     thread.join()
     assert found == ([final] if route[0] == 200 else [ENOENT])
-    assert final.read_bytes() == b"mine"
-    assert not layout.file(KEY, "-manifest.json").exists()
+    assert final.read_bytes() == mine
     assert list(layout.staging.iterdir()) == []
+    edition = version(final, hashlib.sha256(PDF).hexdigest())
+    index = layout.file(KEY, "-manifest.json")
+    assert edition.exists() is kept
+    assert index.exists() is kept
+    if kept:
+        assert edition.read_bytes() == PDF
+        assets = json.loads(index.read_bytes())["assets"]
+        assert list(assets) == [f"versions/{edition.name}"]
+        record = assets[f"versions/{edition.name}"]
+        assert (record["source"], record["sha256"]) == (
+            server.url("/a.pdf"),
+            hashlib.sha256(PDF).hexdigest(),
+        )
 
 
 @pytest.fixture
