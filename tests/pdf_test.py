@@ -30,6 +30,7 @@ from scholarfs.settings.model import Settings
 from scholarfs.settings.net import Net, PdfFetch
 from scholarfs.state.store import Store
 from scholarfs.store.layout import Layout
+from scholarfs.store.locks import Locks
 
 KEY = "d" * 40
 PDF = b"%PDF-1.7\n" + b"x" * 4000 + b"\n%%EOF\n"
@@ -98,7 +99,7 @@ def home(ip: Ip) -> bool:
 
 def fetcher(net: Net | None = None) -> Fetcher:
     """Return a fetcher that may reach 127.0.0.1 and nothing else."""
-    return Fetcher(net or Net(), Guarded(allowed=home))
+    return Fetcher(net or Net(), Guarded(allowed=home), Locks())
 
 
 def remote(url: str) -> Remote:
@@ -162,7 +163,7 @@ def test_source_prefers_open_access_then_arxiv() -> None:
 
 def test_the_default_policy_sends_nothing_to_loopback(server: Server) -> None:
     server.routes["/a.pdf"] = (200, {}, PDF)
-    pdfs = Fetcher(Net(), Guarded())
+    pdfs = Fetcher(Net(), Guarded(), Locks())
     with pytest.raises(FsError) as error:
         pdfs.download(server.url("/a.pdf"), io.BytesIO())
     assert code(error) == EACCES
@@ -300,6 +301,37 @@ def test_concurrent_opens_share_one_download(tmp_path: Path, server: Server) -> 
     assert len(server.seen) == 1
 
 
+@pytest.mark.parametrize("route", [(200, {}, PDF), (404, {}, b"")])
+def test_a_copy_the_reader_selects_during_a_download_stays(
+    tmp_path: Path, server: Server, route: Route
+) -> None:
+    server.routes["/a.pdf"] = route
+    server.delay = 0.3
+    layout = Layout(tmp_path)
+    pdfs = fetcher()
+    found: list[object] = []
+
+    def run() -> None:
+        try:
+            found.append(pdfs.get(layout, remote(server.url("/a.pdf"))))
+        except FsError as error:
+            found.append(error.code)
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    while not server.seen:
+        time.sleep(0.01)
+    final = layout.file(KEY, ".pdf")
+    final.parent.mkdir(parents=True)
+    with pdfs.locks[KEY]:
+        final.write_bytes(b"mine")
+    thread.join()
+    assert found == ([final] if route[0] == 200 else [ENOENT])
+    assert final.read_bytes() == b"mine"
+    assert not layout.file(KEY, "-manifest.json").exists()
+    assert list(layout.staging.iterdir()) == []
+
+
 @pytest.fixture
 def calls() -> list[str]:
     return []
@@ -311,7 +343,9 @@ def ops(tmp_path: Path, fake: Fake, calls: list[str]) -> Iterator[Pdfs]:
     mount = assemble(store, fake(Wire()), Settings(), point=Path(POINT))
     mount.pdfs.close()
     yield Pdfs(
-        dataclasses.replace(mount, pdfs=fetcher()),
+        dataclasses.replace(
+            mount, pdfs=Fetcher(Net(), Guarded(allowed=home), mount.locks)
+        ),
         owner=(1000, 1000),
         mtime=1,
         invalidate=calls.append,
@@ -386,7 +420,7 @@ def test_the_guard_tries_each_checked_address_in_turn(server: Server) -> None:
     closed = IPv4Address("127.0.0.3")
     order: list[Ip] = [closed, HOME]
     guard = Guarded(allowed=lambda ip: ip.is_loopback, resolve=lambda *_: order)
-    pdfs = Fetcher(Net(), guard)
+    pdfs = Fetcher(Net(), guard, Locks())
     assert pdfs.download(f"http://papers.test:{port}/a.pdf", io.BytesIO()).size == len(
         PDF
     )

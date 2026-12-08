@@ -22,9 +22,12 @@ class Folder:
         lookup reads ``children``.
     :ivar disk: The stored directory that receives new files and
         directories; ``None`` where the reader cannot create them.
+    :ivar paper: The canonical ID of a paper directory, which takes scratch
+        files and the reader's documents; ``None`` for any other.
     """
 
     children: Callable[[], Mapping[str, Child]] = dict
     writable: bool = False
     find: Callable[[str], Child | None] | None = None
     disk: Path | None = None
+    paper: str | None = None

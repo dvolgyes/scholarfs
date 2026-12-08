@@ -14,6 +14,7 @@ from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
 from scholarfs.state.store import Store
 from scholarfs.store.layout import Layout
+from scholarfs.store.locks import Locks
 
 
 def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Mount:
@@ -29,6 +30,7 @@ def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Moun
         The mount state.
     """
     layout = Layout(store.root)
+    locks = Locks()
     searches = Searches(
         partial(fetch, api, layout),
         size=settings.limits.max_query_dirs,
@@ -42,5 +44,6 @@ def assemble(store: Store, api: Api, settings: Settings, *, point: Path) -> Moun
         settings,
         str(point.absolute()),
         Journal(),
-        Fetcher(settings.net, Guarded()),
+        Fetcher(settings.net, Guarded(), locks),
+        locks,
     )

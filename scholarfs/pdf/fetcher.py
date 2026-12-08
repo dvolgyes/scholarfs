@@ -27,6 +27,7 @@ from scholarfs.settings.net import Net
 from scholarfs.stamp import stamp
 from scholarfs.store.asset import Asset
 from scholarfs.store.layout import Layout
+from scholarfs.store.locks import Locks
 from scholarfs.store.note import note
 
 HOPS = 5
@@ -46,6 +47,7 @@ class Fetcher:
     :ivar hosts: The scheduler of each host.
     :ivar flight: Shares one download among concurrent opens.
     :ivar failures: The recent failure of each paper.
+    :ivar locks: Serialize the updates of each paper with the reader's.
     """
 
     net: Net
@@ -53,13 +55,17 @@ class Fetcher:
     hosts: Hosts
     flight: Flight
     failures: Failures
+    locks: Locks
 
-    def __init__(self, net: Net, backend: httpcore2.NetworkBackend) -> None:
+    def __init__(
+        self, net: Net, backend: httpcore2.NetworkBackend, locks: Locks
+    ) -> None:
         """Create an idle fetcher.
 
         Args:
             net: The PDF bounds.
             backend: Opens the connections; it must enforce the address policy.
+            locks: The per-paper locks of the mount.
         """
         self.net = net
         self.pool = httpcore2.ConnectionPool(
@@ -68,6 +74,7 @@ class Fetcher:
         self.hosts = Hosts()
         self.flight = Flight()
         self.failures = Failures(net.failure_ttl)
+        self.locks = locks
 
     def get(self, layout: Layout, remote: Remote) -> Path:
         """Return the local PDF of ``remote``, downloaded first when absent.
@@ -90,16 +97,21 @@ class Fetcher:
             self.failures.add(remote.key, exc)
             state = "unavailable" if exc.code == ENOENT else "failed"
             asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
-            note(
-                layout,
-                remote.key,
-                f"{remote.key}.pdf",
-                asset.failure(state, exc.message),
-            )
+            with self.locks[remote.key]:
+                if not layout.file(remote.key, ".pdf").exists():
+                    note(
+                        layout,
+                        remote.key,
+                        f"{remote.key}.pdf",
+                        asset.failure(state, exc.message),
+                    )
             raise
 
     def load(self, layout: Layout, remote: Remote) -> Path:
-        """Download, check and install the PDF of ``remote`` unless it is local.
+        """Download, check and install the PDF of ``remote``.
+
+        A copy that the reader selected during the download stays, and the
+        download is discarded.
 
         Args:
             layout: The library paths.
@@ -109,8 +121,6 @@ class Fetcher:
             The file in the paper directory.
         """
         final = layout.file(remote.key, ".pdf")
-        if final.exists():
-            return final
         layout.staging.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(dir=layout.staging, prefix=f"{remote.key}.")
         staged = Path(name)
@@ -120,11 +130,16 @@ class Fetcher:
                 body = self.download(remote.url, out)
                 out.flush()
                 os.fsync(out.fileno())
-            final.parent.mkdir(parents=True, exist_ok=True)
-            staged.replace(final)
-            sync(final.parent)
-        asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
-        note(layout, remote.key, final.name, asset.entry(body.size, body.digest))
+            with self.locks[remote.key]:
+                if final.exists():
+                    return final
+                final.parent.mkdir(parents=True, exist_ok=True)
+                staged.replace(final)
+                sync(final.parent)
+                asset = Asset(remote.origin, remote.url, stamp(datetime.now(UTC)), PDF)
+                note(
+                    layout, remote.key, final.name, asset.entry(body.size, body.digest)
+                )
         logger.info("saved the PDF of {}: {} bytes", remote.key, body.size)
         return final
 

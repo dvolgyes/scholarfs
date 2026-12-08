@@ -7,6 +7,7 @@ from scholarfs.nodes.folder import Child, Folder
 from scholarfs.nodes.link import Link
 from scholarfs.nodes.listing import listing
 from scholarfs.nodes.mount import Mount
+from scholarfs.nodes.staging import staging
 from scholarfs.store.staged import staged
 
 GRAPH = ("references", "cited-by", "authors")
@@ -16,9 +17,9 @@ SHELVES = ("versions", "source")
 def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     """Return the entries of the canonical directory of ``key``, or of an entry.
 
-    Files and ``attachments/`` are the same in both. In an entry directory,
-    the relationship directories, ``versions`` and ``source`` are links to
-    the canonical ones.
+    Files, scratch files and ``attachments/`` are the same in both. In an
+    entry directory, the relationship directories, ``versions`` and
+    ``source`` are links to the canonical ones.
 
     Args:
         mount: The mount.
@@ -30,7 +31,9 @@ def contents(mount: Mount, key: str, *, entry: bool) -> dict[str, Child]:
     """
     home = f"/papers/{key}"
     base = mount.layout.papers / key
-    found: dict[str, Child] = dict(files(mount, key))
+    found: dict[str, Child] = staging(staged(mount.layout, base), home) | files(
+        mount, key
+    )
     notes = base / "attachments"
     stage = staged(mount.layout, notes)
     rows = partial(listing, notes, f"{home}/attachments", writable=True, stage=stage)

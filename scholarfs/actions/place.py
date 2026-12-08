@@ -14,8 +14,8 @@ def place(mount: Mount, path: str) -> Path | None:
     """Return the stored path of the new file or directory ``path``.
 
     A scratch name is staged apart from the library; any other name goes
-    to the reader directory itself. The directory that holds it exists
-    afterwards.
+    to the reader directory itself. A paper directory takes scratch names
+    only. The directory that holds it exists afterwards.
 
     Args:
         mount: The mount.
@@ -25,14 +25,13 @@ def place(mount: Mount, path: str) -> Path | None:
         The stored path; ``None`` where the reader cannot create files.
     """
     folder, name = posixpath.split(path)
-    node = resolve(mount, folder)
-    if not isinstance(node, Folder) or node.disk is None:
-        return None
-    patterns = mount.settings.limits.scratch_patterns
-    home = (
-        staged(mount.layout, node.disk)
-        if scratch(name, patterns=patterns)
-        else node.disk
-    )
+    loose = scratch(name, patterns=mount.settings.limits.scratch_patterns)
+    match resolve(mount, folder):
+        case Folder(disk=Path() as disk):
+            home = staged(mount.layout, disk) if loose else disk
+        case Folder(paper=str() as key) if loose:
+            home = staged(mount.layout, mount.layout.papers / key)
+        case _:
+            return None
     home.mkdir(parents=True, exist_ok=True)
     return home / name

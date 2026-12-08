@@ -128,7 +128,9 @@ def harness(data: str, point: str, key: str, url: str) -> None:
     mount = assemble(store, api, settings, point=Path(point))
     mount.pdfs.close()
     fetcher = Fetcher(
-        settings.net, Guarded(allowed=lambda ip: ip == IPv4Address("127.0.0.1"))
+        settings.net,
+        Guarded(allowed=lambda ip: ip == IPv4Address("127.0.0.1")),
+        mount.locks,
     )
     ops = Session(
         dataclasses.replace(mount, pdfs=fetcher),
@@ -160,6 +162,42 @@ def test_the_first_open_of_a_remote_pdf_saves_it_and_fstat_sees_its_size(
             assert file.read() == PDF
         assert pdf.stat().st_size == len(PDF)
         assert len(server.seen) == 1
+        assert (data / "papers" / key / f"{key}.pdf").read_bytes() == PDF
+    finally:
+        subprocess.run(["fusermount3", "-u", point], check=False)
+        proc.wait(timeout=30)
+        server.close()
+
+
+def test_the_reader_replaces_documents_through_the_kernel(
+    places: tuple[Path, Path],
+) -> None:
+    from pdf_test import PDF, Server
+
+    data, point = places
+    key = "e" * 40
+    server = Server("127.0.0.1")
+    server.routes["/a.pdf"] = (200, {}, PDF)
+    cmd = [sys.executable, __file__, data, point, key, server.url("/a.pdf")]
+    proc = subprocess.Popen(cmd, text=True, stderr=subprocess.PIPE)
+    try:
+        until(lambda: os.path.ismount(point), what="the mount")
+        folder = point / "papers" / key
+        mine = b"%PDF-1.5\nmine\n%%EOF\n"
+        (folder / f"{key}.pdf").write_bytes(mine)
+        assert (folder / f"{key}.pdf").stat().st_size == len(mine)
+        (folder / f"{key}.pdf").write_bytes(PDF)
+        assert (folder / f"{key}.pdf").read_bytes() == PDF
+        assert [p.read_bytes() for p in (folder / "versions").iterdir()] == [mine]
+        with pytest.raises(OSError, match="Invalid argument") as error:
+            (folder / f"{key}.pdf").write_bytes(b"<html>")
+        assert error.value.errno == errno.EINVAL
+        temp = folder / ".goutputstream-1"
+        temp.write_text("# mine\n")
+        temp.replace(folder / f"{key}-content.md")
+        assert (folder / f"{key}-content.md").read_text() == "# mine\n"
+        assert temp.name not in os.listdir(folder)
+        assert server.seen == []
         assert (data / "papers" / key / f"{key}.pdf").read_bytes() == PDF
     finally:
         subprocess.run(["fusermount3", "-u", point], check=False)

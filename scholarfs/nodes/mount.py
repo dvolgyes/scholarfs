@@ -9,6 +9,7 @@ from scholarfs.search.searches import Searches
 from scholarfs.settings.model import Settings
 from scholarfs.state.store import Store
 from scholarfs.store.layout import Layout
+from scholarfs.store.locks import Locks
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     :ivar point: The absolute mountpoint; link targets start with it.
     :ivar journal: The errors and warnings of this session.
     :ivar pdfs: Saves remote-only PDFs at their first open.
+    :ivar locks: Serialize the updates of each paper.
     """
 
     store: Store
@@ -33,3 +35,4 @@ class Mount:  # pylint: disable=too-many-instance-attributes
     point: str
     journal: Journal
     pdfs: Fetcher
+    locks: Locks

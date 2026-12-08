@@ -46,7 +46,7 @@ def stat(node: Node, path: str, owner: tuple[int, int], mtime: int) -> dict[str,
             )
             mtime = found.st_mtime_ns
         case Remote(home=home):
-            mode, size, links = S_IFREG | 0o444, 0, 2
+            mode, size, links = S_IFREG | 0o644, 0, 2
     return {
         "st_mode": mode,
         "st_ino": ino(home or path),

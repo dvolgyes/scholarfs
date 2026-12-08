@@ -3,12 +3,12 @@
 from loguru import logger
 
 from scholarfs._vendor.mfusepy import FuseCapability, FuseConfigPointer, fuse_conn_info
-from scholarfs.fs.pdfs import Pdfs
+from scholarfs.fs.documents import Documents
 from scholarfs.state.sign import sign
 from scholarfs.store.sweep import sweep
 
 
-class Session(Pdfs):
+class Session(Documents):  # pylint: disable=too-many-ancestors
     """Adds the start and the end of a mount to the callbacks."""
 
     def init_with_config(
