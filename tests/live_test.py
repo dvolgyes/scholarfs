@@ -1,6 +1,10 @@
+import errno
+import hashlib
 import json
 import os
+import shutil
 import subprocess
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -185,3 +189,60 @@ def test_s2_and_catalog_papers_link_to_the_hub(point: Path) -> None:
     ) == str(hub)
     assert "huggingface" in os.listdir(point / "papers" / T)
     assert "hf-1706.03762-links.md" in os.listdir(hub)
+
+
+def resolved(point: Path, ref: str) -> str:
+    for wait in (0, 5, 10, 20):
+        time.sleep(wait)
+        try:
+            return Path(os.readlink(point / "paperid" / ref)).name
+        except OSError as exc:
+            if exc.errno != errno.EIO:
+                raise
+    pytest.fail(f"{ref}: the Graph API stayed unavailable")
+
+
+def fetched(tool: str, url: str, out: Path) -> bytes | None:
+    """Download ``url`` with ``curl`` or ``wget``, following redirects like the mount."""
+    if shutil.which(tool) is None:
+        pytest.skip(f"{tool} is not installed")
+    cmd = {
+        "curl": ["curl", "-sSfL", "--max-redirs", "5", "-o", out, url],
+        "wget": ["wget", "-q", "--max-redirect=5", "-O", out, url],
+    }[tool]
+    done = subprocess.run(cmd, check=False, timeout=300)
+    return out.read_bytes() if done.returncode == 0 else None
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "ARXIV:1706.03762",
+        "DOI:10.1038%2Fs41586-021-03819-2",
+        "DOI:10.3389%2Ffnins.2018.00777",
+        "DOI:10.1186%2Fs13059-014-0550-8",
+    ],
+)
+def test_a_pdf_is_bit_identical_to_curl_and_wget(
+    point: Path, tmp_path: Path, ref: str
+) -> None:
+    key = resolved(point, ref)
+    body = (point / "papers" / key / f"{key}.pdf").read_bytes()
+    manifest = tmp_path / "data" / "papers" / key / f"{key}-manifest.json"
+    asset = json.loads(manifest.read_text())["assets"][f"{key}.pdf"]
+    assert body.startswith(b"%PDF-")
+    assert hashlib.sha256(body).hexdigest() == asset["sha256"]
+    assert len(body) == asset["size_bytes"]
+    for tool in ("curl", "wget"):
+        assert fetched(tool, asset["source"], tmp_path / f"{tool}.pdf") == body, tool
+
+
+def test_a_pdf_that_curl_cannot_get_is_refused(point: Path, tmp_path: Path) -> None:
+    key = resolved(point, "DOI:10.7554%2FeLife.05005")
+    with pytest.raises(PermissionError):
+        (point / "papers" / key / f"{key}.pdf").read_bytes()
+    manifest = tmp_path / "data" / "papers" / key / f"{key}-manifest.json"
+    asset = json.loads(manifest.read_text())["assets"][f"{key}.pdf"]
+    assert asset["state"] == "failed"
+    got = fetched("curl", asset["source"], tmp_path / "curl.bin")
+    assert got is None or not got.startswith(b"%PDF-")
