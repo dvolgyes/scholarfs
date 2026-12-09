@@ -13,9 +13,11 @@ class Policy:
     :ivar attempts: The most tries of one request.
     :ivar max_bytes: The largest decoded body accepted.
     :ivar base: The first backoff bound, in seconds; it doubles per retry.
+    :ivar floor: The least pause after a 429, in seconds.
     """
 
     timeout: float = 30.0
     attempts: int = 5
     max_bytes: int = 64 * MIB
     base: float = 1.0
+    floor: float = 1.0

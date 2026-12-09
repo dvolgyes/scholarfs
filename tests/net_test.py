@@ -156,6 +156,21 @@ def test_api_retries_after_429_and_503(fake: Fake) -> None:
     assert api.stats["4xx"] == api.stats["5xx"] == api.stats["2xx"] == 1
 
 
+@pytest.mark.parametrize("headers", [{}, {"Retry-After": "0"}])
+def test_api_waits_a_second_after_a_429(headers: dict[str, str], fake: Fake) -> None:
+    seen: list[float] = []
+
+    def busy(request: httpx2.Request) -> httpx2.Response:
+        seen.append(time.monotonic())
+        if len(seen) == 1:
+            return httpx2.Response(429, headers=headers)
+        return httpx2.Response(200, json={})
+
+    api = fake(busy)
+    assert api.call("GET", "/x").status == 200
+    assert seen[1] - seen[0] >= 1.0
+
+
 def test_api_gives_eio_when_retries_run_out(fake: Fake) -> None:
     api = fake(
         lambda request: httpx2.Response(500), policy=Policy(attempts=3, base=0.001)

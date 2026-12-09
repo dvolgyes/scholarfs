@@ -26,7 +26,8 @@ class Api:
     """Sends the requests of one provider through its gate.
 
     A 2xx, 400 or 404 answer is a ``Reply``. 429, 5xx and transport errors
-    are retried after ``Retry-After`` or a jittered backoff. 401 and 403
+    are retried after ``Retry-After`` or a jittered backoff; after a 429,
+    the pause is at least ``policy.floor``. 401 and 403
     give ``EACCES``; anything else gives ``EIO``. A log line carries the
     method and path only: never a header or a query value. With a shelf,
     a 200 or 404 answer is kept there and answers the same request again;
@@ -171,7 +172,9 @@ class Api:
             if status == 429 or status >= 500:
                 logger.warning("{}: HTTP {}", where, status)
                 wait = after(response.headers.get("Retry-After"), now=time.time())
-                return backoff(attempt, base=self.policy.base) if wait is None else wait
+                if wait is None:
+                    wait = backoff(attempt, base=self.policy.base)
+                return max(wait, self.policy.floor) if status == 429 else wait
             if status in REFUSALS:
                 raise FsError(EACCES, f"{where}: HTTP {status}")
             if status not in ANSWERS:
