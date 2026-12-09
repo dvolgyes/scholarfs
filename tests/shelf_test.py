@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from diskcache_rs._diskcache_rs import PyCache
 
+from scholarfs.net.opener import Opener
 from scholarfs.net.shelf import Shelf
 
 
@@ -21,7 +21,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def shelf(tmp_path: Path, clock: Clock) -> Shelf:
-    return Shelf(PyCache(str(tmp_path)), lambda _: 60.0, clock=clock)
+    return Shelf(Opener(tmp_path), lambda _: 60.0, clock=clock)
 
 
 def test_a_value_answers_until_its_ttl_and_survives_a_reopen(
@@ -30,12 +30,12 @@ def test_a_value_answers_until_its_ttl_and_survives_a_reopen(
     shelf.put(["GET", "u", None], {"data": [1, "é"]})
     assert shelf.get(["GET", "u", None]) == {"data": [1, "é"]}
     assert shelf.get(["GET", "v", None]) is None
-    again = Shelf(PyCache(str(tmp_path)), lambda _: 60.0, clock=clock)
+    again = Shelf(Opener(tmp_path), lambda _: 60.0, clock=clock)
     clock.now += 59
     assert again.get(["GET", "u", None]) == {"data": [1, "é"]}
     clock.now += 1
     assert again.get(["GET", "u", None]) is None
-    assert again.disk.keys() == []
+    assert again.disk().keys() == []
 
 
 def test_the_key_ignores_dict_order_but_not_values(shelf: Shelf) -> None:
@@ -57,6 +57,6 @@ def test_the_key_ignores_dict_order_but_not_values(shelf: Shelf) -> None:
 def test_an_entry_that_is_not_ours_or_from_the_future_is_dropped(
     shelf: Shelf, raw: bytes
 ) -> None:
-    shelf.disk.set(shelf.name(["k"]), raw)
+    shelf.disk().set(shelf.name(["k"]), raw)
     assert shelf.get(["k"]) is None
-    assert shelf.disk.keys() == []
+    assert shelf.disk().keys() == []

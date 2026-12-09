@@ -126,6 +126,7 @@ def test_a_detached_mount_holds_the_library_in_its_daemon(
     assert not free(data)
     subprocess.run(["fusermount3", "-u", point], check=True)
     until(lambda: free(data), what="the lock release")
+    until(lambda: not Path(f"/proc/{pid}").exists(), what="the daemon exit")
 
 
 def harness(data: str, point: str, key: str, url: str) -> None:

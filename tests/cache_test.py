@@ -3,10 +3,10 @@ from pathlib import Path
 
 import httpx2
 import pytest
-from diskcache_rs._diskcache_rs import PyCache
-
 from conftest import Catalog, Fake, mcp
+
 from scholarfs.errors import FsError
+from scholarfs.net.opener import Opener
 from scholarfs.net.policy import Policy
 from scholarfs.net.shelf import Shelf
 from scholarfs.pwc.failure import PwcError
@@ -28,7 +28,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def shelf(tmp_path: Path, clock: Clock) -> Shelf:
-    return Shelf(PyCache(str(tmp_path / "http")), lambda _: 100.0, clock=clock)
+    return Shelf(Opener(tmp_path / "http"), lambda _: 100.0, clock=clock)
 
 
 class Server:
@@ -82,7 +82,7 @@ def test_an_error_is_not_kept(
                 api.call("GET", "/p")
             assert error.value.code == errno
     assert len(server.seen) == 2
-    assert shelf.disk.keys() == []
+    assert shelf.disk().keys() == []
 
 
 def test_the_s2_key_is_in_no_entry(tmp_path: Path, shelf: Shelf) -> None:
@@ -126,4 +126,4 @@ def test_a_tool_error_is_not_kept(shelf: Shelf) -> None:
         with pytest.raises(PwcError):
             client.call("get_task", {"task_id": "t"})
     assert len(catalog.calls) == 2
-    assert shelf.disk.keys() == []
+    assert shelf.disk().keys() == []

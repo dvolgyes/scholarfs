@@ -3,9 +3,8 @@
 from functools import partial
 from pathlib import Path
 
-from diskcache_rs._diskcache_rs import PyCache
-
 from scholarfs.net.age import age
+from scholarfs.net.opener import Opener
 from scholarfs.net.shelf import Shelf
 from scholarfs.pwc import listing as pwc
 from scholarfs.s2 import listing as s2
@@ -22,7 +21,7 @@ def shelves(root: Path, cache: Cache) -> tuple[Shelf, Shelf]:
     Returns:
         The S2 shelf and the PwC shelf.
     """
-    disk = PyCache(str(root / "cache" / "http"), max_size=cache.cache_max_bytes)
+    disk = Opener(root / "cache" / "http", size=cache.cache_max_bytes)
     return (
         Shelf(disk, partial(age, cache, s2.listing)),
         Shelf(disk, partial(age, cache, pwc.listing)),
