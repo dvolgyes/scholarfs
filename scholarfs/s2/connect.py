@@ -27,21 +27,20 @@ def connect(
 
     One gate covers every endpoint: one request per second. The client
     follows no redirect, so the key never reaches another host. A request
-    has ``ATTEMPTS`` tries. With a key, a 429 is retried after one second,
-    since the key has its own rate of one request per second. Without one,
-    the pause after a 429 follows the exponential backoff, since other
-    users fill the shared pool.
+    has ``ATTEMPTS`` tries. With or without a key, the pause after a 429
+    follows the exponential backoff from one second: S2 throttles keyed
+    requests too when it is busy.
 
     Args:
         key: The API key, or ``None`` for the shared anonymous pool.
-        policy: The bounds of one request; its retry fields are replaced.
+        policy: The bounds of one request; its tries are replaced.
         transport: A replacement transport, for recorded responses.
         shelf: The kept answers, or ``None`` to keep none.
 
     Returns:
         The client.
     """
-    policy = replace(policy, attempts=ATTEMPTS, grow=key is None)
+    policy = replace(policy, attempts=ATTEMPTS)
     headers = {"User-Agent": AGENT} | ({"x-api-key": key} if key else {})
     client = httpx2.Client(
         headers=headers,
