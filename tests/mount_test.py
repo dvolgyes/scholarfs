@@ -84,7 +84,7 @@ def test_a_mount_serves_gestures_and_releases_the_library(
     places: tuple[Path, Path],
 ) -> None:
     data, point = places
-    proc = scholarfs("-d", data, "-m", point, "-f")
+    proc = scholarfs("-d", data, point, "-f")
     until(lambda: os.path.ismount(point), what="the mount")
     staged = data / ".staging" / "left"
     assert "collections" in os.listdir(point)
@@ -99,7 +99,7 @@ def test_a_mount_serves_gestures_and_releases_the_library(
         with (point / "collections" / "retrieval" / "refs.bib").open("w") as drop:
             drop.write("not a bibliography")
     assert refused.value.errno == errno.EINVAL
-    second = scholarfs("-d", data, "-m", point, "-f")
+    second = scholarfs("-d", data, point, "-f")
     assert second.wait(timeout=30) == 1
     assert second.stderr is not None and "is in use by" in second.stderr.read()
     staged.parent.mkdir()
@@ -116,7 +116,7 @@ def test_a_detached_mount_holds_the_library_in_its_daemon(
     places: tuple[Path, Path],
 ) -> None:
     data, point = places
-    cli = scholarfs("-d", data, "-m", point)
+    cli = scholarfs("-d", data, point)
     assert cli.wait(timeout=30) == 0
     assert os.path.ismount(point)
     holder = (data / ".lock").read_text()

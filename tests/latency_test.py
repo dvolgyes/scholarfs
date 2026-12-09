@@ -72,7 +72,7 @@ def mounted(root: Path) -> Generator[tuple[Path, Path, float]]:
     """Mount a fresh store; yield its data directory, mountpoint and startup seconds."""
     data, point = root / "data", root / "point"
     point.mkdir(parents=True)
-    cmd = [sys.executable, "-m", "scholarfs", "-d", data, "-m", point, "-f"]
+    cmd = [sys.executable, "-m", "scholarfs", "-d", data, point, "-f"]
     with (root / "mount.log").open("w") as log:
         start = time.perf_counter()
         proc = subprocess.Popen(cmd, stderr=log)

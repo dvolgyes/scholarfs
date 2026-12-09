@@ -21,16 +21,13 @@ FOLDER = click.Path(file_okay=False)
 OPENALEX = "OPENALEX_API_KEY"
 
 
-@click.command(help="Mount a library; it detaches unless --foreground is given.")
-@click.version_option(version("scholarfs"), prog_name="scholarfs")
-@click.option("-d", "--data", type=FOLDER, required=True, help="The library.")
-@click.option(
-    "-m",
-    "--mountpoint",
-    type=click.Path(exists=True, file_okay=False),
-    required=True,
-    help="An empty directory.",
+@click.command(
+    help="Mount a library at MOUNTPOINT, an empty directory; "
+    "it detaches unless --foreground is given."
 )
+@click.version_option(version("scholarfs"), prog_name="scholarfs")
+@click.argument("mountpoint", type=click.Path(exists=True, file_okay=False))
+@click.option("-d", "--data", type=FOLDER, required=True, help="The library.")
 @click.option(
     "-k",
     "--key-file",
@@ -70,7 +67,7 @@ def main(
 
     Args:
         data: The ``data/`` directory; created when absent.
-        mountpoint: The mountpoint.
+        mountpoint: An empty directory.
         key_file: The file that holds the S2 API key.
         openalex_api_key: The OpenAlex API key.
         foreground: Keep the mount in the terminal.

@@ -57,7 +57,7 @@ def test_neither_directory_may_hold_the_other(tmp_path: Path, inside: str) -> No
         "same": data,
     }[inside]
     point.mkdir(parents=True, exist_ok=True)
-    code, out = run("-d", data, "-m", point)
+    code, out = run("-d", data, point)
     assert code == 2
     assert "must not hold each other" in out
     assert not (data / ".lock").exists()
@@ -67,7 +67,7 @@ def test_a_held_library_is_refused_with_its_holder(places: tuple[Path, Path]) ->
     data, point = places
     store = Store(data)
     try:
-        code, out = run("-d", data, "-m", point)
+        code, out = run("-d", data, point)
     finally:
         store.close()
     assert code == 1
@@ -81,7 +81,7 @@ def test_the_log_file_receives_warnings(
     monkeypatch.setattr(serve, "Bridge", lambda *args, **kwargs: None)
     data, point = places
     log = data.parent / "scholarfs.log"
-    code, _ = run("-l", log, "-L", "warning", "-d", data, "-m", point)
+    code, _ = run("-l", log, "-L", "warning", "-d", data, point)
     assert code == 0
     assert "no S2 API key" in log.read_text()
 
@@ -94,7 +94,7 @@ def test_a_refused_mount_releases_the_library(
 
     monkeypatch.setattr(serve, "Bridge", refuse)
     data, point = places
-    code, out = run("-d", data, "-m", point, "-f")
+    code, out = run("-d", data, point, "-f")
     assert code == 1
     assert "cannot mount at" in out
     Store(data).close()
@@ -105,7 +105,7 @@ def test_the_key_file_must_lie_outside_the_library(places: tuple[Path, Path]) ->
     data.mkdir()
     key = data / "key"
     key.write_text("secret\n")
-    code, out = run("-d", data, "-m", point, "-k", key)
+    code, out = run("-d", data, point, "-k", key)
     assert code == 2
     assert "outside the data directory" in out
     assert "secret" not in out
@@ -151,7 +151,7 @@ def test_an_empty_key_file_is_refused(tmp_path: Path, text: str) -> None:
     key.write_text(text)
     point = tmp_path / "point"
     point.mkdir()
-    code, out = run("-d", tmp_path / "data", "-m", point, "-k", key)
+    code, out = run("-d", tmp_path / "data", point, "-k", key)
     assert code == 2
     assert "the key file is empty" in out
 
@@ -180,7 +180,7 @@ def test_the_openalex_key_comes_from_the_flag_or_a_dotenv_file(
     monkeypatch.chdir(data.parent)
     (data.parent / ".env").write_text(f"{OPENALEX}=from-dotenv\n")
     given = ["-O", "from-flag"] if flag else []
-    code, out = run("-d", data, "-m", point, *given)
+    code, out = run("-d", data, point, *given)
     assert code == 0
     assert grants == [f"Bearer {'from-flag' if flag else 'from-dotenv'}"]
     assert "from-" not in out
