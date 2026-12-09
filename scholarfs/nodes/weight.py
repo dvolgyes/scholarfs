@@ -1,31 +1,23 @@
 """An estimate of the memory that a kept paper directory holds."""
 
-from scholarfs.nodes.blob import Blob
-from scholarfs.nodes.disk import Disk
+from scholarfs.nodes.footprint import footprint
 from scholarfs.nodes.kept import Kept
-from scholarfs.nodes.link import Link
-from scholarfs.nodes.remote import Remote
+from scholarfs.nodes.payload import payload
 
-BASE = 1280
-ENTRY = 512
+BASE = 256
+ENTRY = 128
 
 
 def weight(kept: Kept) -> int:
-    """Return the estimated bytes of ``kept``: its text and content, and a fixed overhead.
+    """Return the estimated bytes of ``kept``: its paths, its entries and their content.
 
-    ``BASE`` and ``ENTRY`` stand for the Python objects around the text;
-    ``tracemalloc`` measurements of real paper directories set them.
+    ``BASE`` and ``ENTRY`` stand for the Python objects of a directory and
+    of an entry. ``tracemalloc`` measurements of real paper directories on
+    Python 3.12 to 3.14 set them and the costs of ``footprint``, so that the
+    estimate is not below the memory on any of these versions. Objects cost
+    most on 3.14, so the estimate exceeds the memory on 3.12 and 3.13 up to
+    about twice, and the memo keeps fewer directories there.
     """
-    total = BASE + sum(len(str(p)) for p in kept.paths)
-    for name, node in kept.entries.items():
-        total += ENTRY + len(name)
-        match node:
-            case Blob(data=data, home=home):
-                total += len(data) + len(home or "")
-            case Disk(path=path, home=home):
-                total += len(str(path)) + len(home)
-            case Link(target=target):
-                total += len(target)
-            case Remote(sources=sources, home=home):
-                total += len(home) + sum(len(url) for _, url in sources)
-    return total
+    paths = sum(footprint(p) for p in kept.paths)
+    entries = sum(ENTRY + len(n) + payload(c) for n, c in kept.entries.items())
+    return BASE + paths + entries

@@ -120,7 +120,16 @@ def test_a_directory_larger_than_the_bound_is_listed_but_not_kept(
         assert lib.built.count(KEYS[0]) > 2
 
 
-def test_the_size_estimate_is_not_below_the_measured_memory(lib: Library) -> None:
+@pytest.mark.parametrize("files", [0, 24])
+def test_the_size_estimate_is_not_below_the_measured_memory(
+    lib: Library, files: int
+) -> None:
+    for key in KEYS:
+        home = lib.mount.layout.papers / key
+        home.mkdir(parents=True, exist_ok=True)
+        for i in range(files):
+            (home / f"note{i}.md").write_bytes(b"x")
+
     def fill() -> list[Mapping[str, Any]]:
         lib.mount.memory.papers.cache.clear()
         return [held(lib.mount, k, entry=False) for k in KEYS]
@@ -139,7 +148,7 @@ def test_the_size_estimate_is_not_below_the_measured_memory(lib: Library) -> Non
         tracemalloc.stop()
     freed = -sum(s.size_diff for s in empty.compare_to(full, "filename"))
     assert freed > 0
-    assert freed <= estimate <= 1.6 * freed
+    assert freed <= estimate <= 2.25 * freed
 
 
 def test_a_change_with_equal_marks_shows_while_the_marks_are_recent(
