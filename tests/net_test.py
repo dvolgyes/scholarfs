@@ -171,6 +171,29 @@ def test_api_waits_a_second_after_a_429(headers: dict[str, str], fake: Fake) -> 
     assert seen[1] - seen[0] >= 1.0
 
 
+def test_api_keeps_the_429_pause_at_the_floor_when_it_must_not_grow(
+    fake: Fake,
+) -> None:
+    seen: list[float] = []
+
+    def busy(request: httpx2.Request) -> httpx2.Response:
+        seen.append(time.monotonic())
+        return httpx2.Response(429 if len(seen) < 3 else 200, json={})
+
+    api = fake(busy, policy=Policy(base=100.0, grow=False))
+    assert api.call("GET", "/x").status == 200
+    gaps = [b - a for a, b in zip(seen, seen[1:], strict=False)]
+    assert all(1.0 <= gap < 1.5 for gap in gaps)
+
+
+@pytest.mark.parametrize(("key", "grow"), [("secret", False), (None, True)])
+def test_connect_retries_a_429_ten_times_growing_only_without_key(
+    key: str | None, grow: bool
+) -> None:
+    api = connect(key, policy=Policy(attempts=3))
+    assert (api.policy.attempts, api.policy.grow) == (10, grow)
+
+
 def test_api_gives_eio_when_retries_run_out(fake: Fake) -> None:
     api = fake(
         lambda request: httpx2.Response(500), policy=Policy(attempts=3, base=0.001)
