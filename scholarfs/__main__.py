@@ -2,4 +2,4 @@
 
 from scholarfs.cli import main
 
-main()  # pylint: disable=no-value-for-parameter
+main()  # pylint: disable=missing-kwoa

@@ -9,9 +9,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
 from mount_test import scholarfs, until
-from scholarfs.commands.mount import OPENALEX
+
+from scholarfs.cli import OPENALEX
 from scholarfs.commands.secret import secret
 
 pytestmark = pytest.mark.skipif(
@@ -25,7 +25,7 @@ T = "204e3073870fae3d05bcbc2f6a8e263d9b72e776"  # pragma: allowlist secret
 def mounted(tmp_path: Path, extra: dict[str, str] | None = None) -> Iterator[Path]:
     data, found = tmp_path / "data", tmp_path / "point"
     found.mkdir()
-    proc = scholarfs("mount", "-d", data, "-m", found, "-f", extra=extra)
+    proc = scholarfs("-d", data, "-m", found, "-f", extra=extra)
     until(lambda: os.path.ismount(found), what="the mount")
     yield found
     subprocess.run(["fusermount3", "-u", found], check=False)
